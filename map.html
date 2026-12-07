@@ -2,231 +2,494 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>駐車場・アクセス案内 ｜ Ｎｅｗビジネスフェア</title>
-<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>駐車場・アクセス案内 | 第2回 NEWビジネスフェア 2027</title>
+<meta name="description" content="第2回 NEWビジネスフェア 専用駐車場およびアクセス・ルート案内ページ。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
 
 <style>
+/* ========================================================
+   🌌 近未来サイバー・デザインシステム（index.html 統一）
+   ======================================================== */
 :root {
-  --bg-color: #fdf6ff;
-  --secondary: #95deea;
-  --text-color: #333;
-  --border-color: #333;
-  --accent-pink: #ff7eb9;
-  --card-bg: #ffffff;
+  --bg-dark: #050814;
+  --bg-panel: rgba(13, 20, 42, 0.68);
+  --cyan: #00f3ff;
+  --purple: #bc13fe;
+  --blue: #2563eb;
+  --text-main: #f0f4ff;
+  --text-muted: #8b9bb4;
+  --border-glow: rgba(0, 243, 255, 0.35);
+  --ticker-height: 44px;
 }
 
-body { margin: 0; font-family: 'M PLUS Rounded 1c', sans-serif; background-color: var(--bg-color); color: var(--text-color); }
+* {
+  box-sizing: border-box;
+}
 
-body::before {
-  content: "";
+body {
+  margin: 0;
+  font-family: 'Noto Sans JP', sans-serif;
+  background-color: var(--bg-dark);
+  color: var(--text-main);
+  overflow-x: hidden;
+  padding-top: var(--ticker-height);
+  min-height: 100vh;
+  position: relative;
+}
+
+/* 🌌 動く近未来サイバーグリッド背景 */
+.cyber-grid {
   position: fixed;
   inset: 0;
-  background-image: radial-gradient(#d1d1d1 2px, transparent 2px);
-  background-size: 35px 35px;
   z-index: -2;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(0, 243, 255, 0.14) 0%, transparent 60%),
+    radial-gradient(circle at 85% 80%, rgba(188, 19, 254, 0.14) 0%, transparent 55%),
+    linear-gradient(180deg, #050814 0%, #091026 100%);
 }
 
-
-
-.deco{
-  position:fixed;
-  border-radius:50%;
-  z-index:-1;
-  opacity:.5;
-  filter:blur(80px);
+.cyber-grid::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(0, 243, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 243, 255, 0.06) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at center, black 45%, transparent 90%);
+  -webkit-mask-image: radial-gradient(ellipse at center, black 45%, transparent 90%);
+  animation: grid-move 25s linear infinite;
 }
 
-.deco-pink{
-  width:400px;
-  height:400px;
-  background:#ffadd2;
-  top:-100px;
-  left:-100px;
-  animation:float-pink 25s infinite alternate ease-in-out;
+@keyframes grid-move {
+  0% { background-position: 0 0; }
+  100% { background-position: 48px 48px; }
 }
 
-.deco-blue{
-  width:500px;
-  height:500px;
-  background:#95deea;
-  bottom:-150px;
-  right:-150px;
-  animation:float-blue 28s infinite alternate ease-in-out;
+/* 浮遊するネオンオーブ */
+.orb {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(90px);
+  z-index: -1;
+  opacity: 0.45;
+  pointer-events: none;
+}
+.orb-1 {
+  width: 380px; height: 380px;
+  background: var(--cyan);
+  top: 10%; left: -100px;
+  animation: float-orb 16s infinite alternate ease-in-out;
+}
+.orb-2 {
+  width: 420px; height: 420px;
+  background: var(--purple);
+  bottom: 5%; right: -120px;
+  animation: float-orb 20s infinite alternate-reverse ease-in-out;
+}
+@keyframes float-orb {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(40px, -40px) scale(1.15); }
 }
 
-.deco-yellow{
-  width:350px;
-  height:350px;
-  background:#fff3bf;
-  top:40vh;
-  right:-100px;
-  animation:float-yellow 22s infinite alternate ease-in-out;
+/* ========================================================
+   📡 上部ステータス・ティッカー
+   ======================================================== */
+.fixed-ticker {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%;
+  height: var(--ticker-height);
+  background: rgba(5, 8, 20, 0.88);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border-glow);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
 }
 
-.deco-green{
-  width:450px;
-  height:450px;
-  background:#c2f0af;
-  bottom:30vh;
-  left:-150px;
-  animation:float-green 30s infinite alternate ease-in-out;
+.ticker-wrap {
+  display: flex;
+  white-space: nowrap;
+  will-change: transform;
+  animation: endless-ticker 40s linear infinite;
 }
 
-.deco-purple{
-  width:380px;
-  height:380px;
-  background:#d3bfff;
-  top:-50px;
-  right:20vw;
-  animation:float-purple 26s infinite alternate ease-in-out;
+.ticker-text {
+  font-family: 'Orbitron', 'Noto Sans JP', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--cyan);
+  padding-right: 100px;
+  text-shadow: 0 0 8px rgba(0, 243, 255, 0.6);
 }
 
-@keyframes float-pink{
-  0%{transform:translate(0,0);}
-  100%{transform:translate(50vw,20vh);}
+@keyframes endless-ticker {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-25%, 0, 0); }
 }
 
-@keyframes float-blue{
-  0%{transform:translate(0,0);}
-  100%{transform:translate(-30vw,-50vh);}
-}
-
-@keyframes float-yellow{
-  0%{transform:translate(-40vw,-20vh);}
-  100%{transform:translate(0,0);}
-}
-
-@keyframes float-green{
-  0%{transform:translate(0,0);}
-  100%{transform:translate(35vw,-30vh);}
-}
-
-@keyframes float-purple{
-  0%{transform:translate(0,0);}
-  100%{transform:translate(-20vw,40vh);}
-}
-
-/* ヘッダー */
+/* ========================================================
+   🧭 ナビゲーションバー
+   ======================================================== */
 .nav-bar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 20px 50px;
+  padding: 18px 40px;
+  max-width: 1200px;
+  margin: 0 auto;
+  gap: 12px;
 }
 
 .logo {
-  font-size: 28px;
-  color: #ff7eb9;
-  text-shadow:
-    2px 2px 0px #fff,
-    4px 4px 0px var(--border-color);
+  font-weight: 900;
+  font-size: clamp(16px, 3vw, 22px);
+  letter-spacing: 0.08em;
+  background: linear-gradient(90deg, #ffffff, var(--cyan));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
   text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
-/* ヒーロー */
-.hero { text-align: center; padding: 60px 20px; }
-.hero h1 { font-size: 2rem; }
-.hero h1 span{
-    display:inline-block;
-    background:var(--secondary);
-    padding:5px 15px;
-    border:4px solid var(--border-color);
-    box-shadow:6px 6px 0 var(--border-color);
-    transform:rotate(-1deg);
-    margin:5px;
+.btn-cyber-back {
+  font-family: 'Orbitron', 'Noto Sans JP', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--cyan);
+  background: rgba(0, 243, 255, 0.08);
+  border: 1px solid var(--cyan);
+  padding: 8px 18px;
+  border-radius: 4px;
+  text-decoration: none;
+  transition: all 0.25s ease;
+  box-shadow: 0 0 12px rgba(0, 243, 255, 0.15);
+  white-space: nowrap;
+}
+.btn-cyber-back:hover {
+  background: var(--cyan);
+  color: var(--bg-dark);
+  box-shadow: 0 0 20px rgba(0, 243, 255, 0.7);
 }
 
-/* マップセクション */
-.map-section { text-align: center; margin: 60px 0; }
-.map-wrapper { display: inline-block; padding: 10px; background: #fff; border: 3px solid var(--border-color); border-radius: 20px; box-shadow: 10px 10px 0px rgba(0,0,0,0.1); }
-.map-button{ display:inline-block; margin-top:15px; padding:14px 28px; background:#4285F4; color:#fff; text-decoration:none; font-weight:700; border:3px solid var(--border-color); border-radius:50px; box-shadow:6px 6px 0 var(--border-color); transition:.25s; }
-.map-button:hover{
-  transform:translateY(-3px);
-  box-shadow:8px 8px 0 var(--border-color);
+/* ========================================================
+   🚀 ヒーローセクション
+   ======================================================== */
+.hero {
+  max-width: 1050px;
+  margin: 16px auto 40px;
+  padding: 28px 20px 10px;
+  text-align: center;
 }
-.map-wrapper img { display: block; max-width: 90vw; width: 700px; border-radius: 12px; }
-.map-title { font-size: 1.4rem; font-weight: 800; margin-bottom: 20px; display: flex; align-items: center; justify-content: center; gap: 10px; }
-.address-text { font-size: 0.95rem; font-weight: 700; margin-top: 10px; color: #333; display: block; }
-/* カードレイアウト */
-.container { max-width: 900px; margin: 0 auto; padding: 0 20px 80px; }
-.card{
-  display:flex;
-  background:rgba(255,255,255,.85);
-  border:4px solid var(--border-color);
-  border-radius:30px;
-  box-shadow:12px 12px 0 var(--border-color);
-  overflow:hidden;
-  margin-bottom:40px;
-  transition:transform .3s;
+
+.edition-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 18px;
+  border-radius: 50px;
+  background: rgba(188, 19, 254, 0.15);
+  border: 1px solid rgba(188, 19, 254, 0.6);
+  color: #e5a9ff;
+  font-family: 'Orbitron', 'Noto Sans JP', sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  margin-bottom: 18px;
+  box-shadow: 0 0 20px rgba(188, 19, 254, 0.3);
 }
-.card:hover { transform: translateY(-5px); }
 
-.card-video { flex: 0 0 40%; background: #000; display: flex; align-items: center; }
-.card-video video { width: 100%; height: 100%; object-fit: cover; }
+.edition-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 10px var(--cyan);
+  animation: blink 1.5s infinite alternate;
+}
 
-.card-text { flex: 1; padding: 30px; }
-.card-text h3 { margin: 0 0 15px 0; color: var(--accent-pink); }
+@keyframes blink {
+  0% { opacity: 0.3; transform: scale(0.8); }
+  100% { opacity: 1; transform: scale(1.2); }
+}
 
-.route-list { list-style: none; padding: 0; margin: 0; }
-.route-list li { display: flex; gap: 15px; margin-bottom: 12px; align-items: center; font-weight: 700; }
-.num { background: var(--secondary); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; flex-shrink: 0; }
-.highlight { color: #d63384; border-bottom: 2px solid var(--secondary); }
+.hero h1 {
+  margin: 0;
+  font-size: clamp(26px, 5.5vw, 46px);
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  background: linear-gradient(135deg, #ffffff 25%, var(--cyan) 70%, var(--purple) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 18px rgba(0, 243, 255, 0.35));
+}
 
-@media (max-width:768px){
+/* ========================================================
+   🗺️ マップセクション
+   ======================================================== */
+.map-section {
+  max-width: 960px;
+  margin: 48px auto;
+  padding: 0 20px;
+  text-align: center;
+}
 
-  .card{
-    flex-direction:column;
+.map-title {
+  font-size: clamp(18px, 3.5vw, 24px);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  margin-bottom: 22px;
+  color: #ffffff;
+  text-shadow: 0 0 14px rgba(0, 243, 255, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.map-wrapper {
+  display: inline-block;
+  padding: 12px;
+  background: var(--bg-panel);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(0, 243, 255, 0.45);
+  border-radius: 18px;
+  box-shadow: 0 0 35px rgba(0, 243, 255, 0.14);
+  position: relative;
+  max-width: 100%;
+}
+
+.map-wrapper img {
+  display: block;
+  max-width: 100%;
+  width: 720px;
+  border-radius: 12px;
+}
+
+.map-action-area {
+  margin-top: 22px;
+}
+
+.map-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 28px;
+  background: linear-gradient(135deg, rgba(0, 243, 255, 0.18), rgba(188, 19, 254, 0.22));
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 800;
+  font-size: clamp(13px, 2.8vw, 15px);
+  letter-spacing: 0.06em;
+  border: 1px solid var(--cyan);
+  border-radius: 999px;
+  box-shadow: 0 0 20px rgba(0, 243, 255, 0.25);
+  transition: all 0.25s ease;
+}
+
+.map-button:hover {
+  background: var(--cyan);
+  color: var(--bg-dark);
+  transform: translateY(-2px);
+  box-shadow: 0 0 28px rgba(0, 243, 255, 0.75);
+}
+
+.address-text {
+  display: block;
+  margin-top: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.7;
+  color: var(--text-muted);
+}
+
+/* ========================================================
+   🎬 ルート案内カードレイアウト
+   ======================================================== */
+.container {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 10px 20px 60px;
+}
+
+.card {
+  display: flex;
+  background: var(--bg-panel);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(0, 243, 255, 0.35);
+  border-radius: 20px;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.45), inset 0 0 18px rgba(0, 243, 255, 0.06);
+  overflow: hidden;
+  margin-bottom: 32px;
+  transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.card:hover {
+  transform: translateY(-4px);
+  border-color: var(--purple);
+  box-shadow: 0 16px 40px rgba(188, 19, 254, 0.22);
+}
+
+.card-video {
+  flex: 0 0 42%;
+  background: #03050c;
+  display: flex;
+  align-items: center;
+  border-right: 1px solid rgba(0, 243, 255, 0.2);
+}
+
+.card-video video {
+  width: 100%;
+  height: 100%;
+  min-height: 240px;
+  object-fit: cover;
+  display: block;
+}
+
+.card-text {
+  flex: 1;
+  padding: 28px 32px;
+}
+
+.card-text h3 {
+  margin: 0 0 18px 0;
+  font-size: clamp(18px, 3vw, 22px);
+  font-weight: 900;
+  color: var(--cyan);
+  letter-spacing: 0.05em;
+  text-shadow: 0 0 10px rgba(0, 243, 255, 0.35);
+}
+
+.route-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.route-list li {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 12px;
+  align-items: center;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--text-main);
+}
+
+.route-list li:last-child {
+  margin-bottom: 0;
+}
+
+.num {
+  background: rgba(0, 243, 255, 0.14);
+  border: 1px solid var(--cyan);
+  color: var(--cyan);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  flex-shrink: 0;
+  box-shadow: 0 0 10px rgba(0, 243, 255, 0.25);
+}
+
+.highlight {
+  color: #f472b6;
+  font-weight: 900;
+  border-bottom: 2px solid var(--purple);
+  padding-bottom: 1px;
+}
+
+/* ========================================================
+   🦶 フッター
+   ======================================================== */
+.site-footer {
+  text-align: center;
+  padding: 28px 20px;
+  font-family: 'Orbitron', 'Noto Sans JP', sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+@media (max-width: 768px) {
+  .nav-bar {
+    padding: 14px 20px;
   }
 
-  .card-video{
-    height:220px;
+  .card {
+    flex-direction: column;
   }
 
-  .card-text{
-    padding:20px;
+  .card-video {
+    flex: none;
+    width: 100%;
+    height: 220px;
+    border-right: none;
+    border-bottom: 1px solid rgba(0, 243, 255, 0.2);
   }
 
-  .nav-bar{
-    padding:15px;
-    flex-wrap:wrap;
-    gap:10px;
+  .card-video video {
+    min-height: 220px;
   }
 
-  .logo{
-    font-size:20px;
+  .card-text {
+    padding: 22px 20px;
   }
 
+  .map-button {
+    width: 100%;
+    justify-content: center;
+  }
 }
 </style>
 </head>
 <body>
-<div class="deco deco-pink"></div>
-<div class="deco deco-blue"></div>
-<div class="deco deco-yellow"></div>
-<div class="deco deco-green"></div>
-<div class="deco deco-purple"></div>
 
+<div class="cyber-grid"></div>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<!-- 上部ステータスバー -->
+<div class="fixed-ticker">
+  <div class="ticker-wrap">
+    <div class="ticker-text">ACCESS &amp; PARKING GUIDE // 2027.07.16 (FRI) 第2回 NEWビジネスフェア // SENDAI YAMASAN</div>
+    <div class="ticker-text">ACCESS &amp; PARKING GUIDE // 2027.07.16 (FRI) 第2回 NEWビジネスフェア // SENDAI YAMASAN</div>
+    <div class="ticker-text">ACCESS &amp; PARKING GUIDE // 2027.07.16 (FRI) 第2回 NEWビジネスフェア // SENDAI YAMASAN</div>
+    <div class="ticker-text">ACCESS &amp; PARKING GUIDE // 2027.07.16 (FRI) 第2回 NEWビジネスフェア // SENDAI YAMASAN</div>
+  </div>
+</div>
+
+<!-- ナビゲーション -->
 <nav class="nav-bar">
   <a href="index.html" class="logo">🅿️ 駐車場ナビ</a>
-  <a href="index.html"
-style="
-font-weight:bold;
-text-decoration:none;
-color:var(--text-color);
-border:3px solid var(--border-color);
-padding:8px 20px;
-border-radius:50px;
-background:#fff;
-font-size:14px;">
-TOPへ
-</a>
+  <a href="index.html" class="btn-cyber-back">◀ TOPへ</a>
 </nav>
 
+<!-- ヒーローセクション -->
 <section class="hero">
-  <h1><span>駐車場・アクセス案内</span></h1>
+  <div class="edition-badge">
+    <span class="edition-dot"></span>
+    <span>ACCESS &amp; PARKING</span>
+  </div>
+  <h1>駐車場・アクセス案内</h1>
 </section>
 
+<!-- 会場周辺マップ -->
 <section class="map-section">
   <div class="map-title">📍 会場周辺マップ</div>
 
@@ -234,19 +497,20 @@ TOPへ
     <img src="images/map01010101.jpg" alt="駐車場マップ">
   </div>
 
-  <div style="margin-top:20px;">
-    <a href="https://www.google.com/maps/dir/?api=1&destination=宮城県仙台市若林区卸町2-4-8&destination_place_id=ChIJy637W89TGGARq9gTj-a-39E" 
-       target="_blank" 
-       rel="noopener noreferrer" 
+  <div class="map-action-area">
+    <a href="https://www.google.com/maps/dir/?api=1&destination=宮城県仙台市若林区卸町2-4-8&destination_place_id=ChIJy637W89TGGARq9gTj-a-39E"
+       target="_blank"
+       rel="noopener noreferrer"
        class="map-button">
        📍 Ｎｅｗビジネスフェア専用駐車場 📍
     </a>
-<span class="address-text">
-    場所：仙台市若林区卸町２丁目４－８<br>スマホで開くとアプリが起動します
-  </span>
+    <span class="address-text">
+      場所：仙台市若林区卸町２丁目４－８<br>スマホで開くとアプリが起動します
+    </span>
   </div>
 </section>
-  
+
+<!-- 駐車場までのルート動画 -->
 <div class="container">
   <div class="card">
     <div class="card-video"><video src="images/01.mp4" autoplay muted playsinline loop></video></div>
@@ -277,22 +541,23 @@ TOPへ
   </div>
 </div>
 
+<!-- 駐車場から会場までの道順 -->
 <section class="map-section">
   <div class="map-title">🚶 駐車場から会場までの道順</div>
   <div class="map-wrapper"><img src="images/map0300.jpg" alt="駐車場から会場へのマップ"></div>
 
-<div style="margin-top:20px;">
-  <a href="https://www.google.com/maps/dir/?api=1&destination=宮城県仙台市若林区卸町2-4-8&destination_place_id=ChIJy637W89TGGARq9gTj-a-39E" 
-     target="_blank" 
-     rel="noopener noreferrer" 
-     class="map-button">
-     📍 Ｎｅｗビジネスフェア会場 📍
-  </a>
-  
-  <span class="address-text">
-    場所：仙台市若林区卸町２丁目５－９<br>スマホで開くとアプリが起動します
-  </span>
-</div>
+  <div class="map-action-area">
+    <a href="https://www.google.com/maps/dir/?api=1&destination=宮城県仙台市若林区卸町2-4-8&destination_place_id=ChIJy637W89TGGARq9gTj-a-39E"
+       target="_blank"
+       rel="noopener noreferrer"
+       class="map-button">
+       📍 Ｎｅｗビジネスフェア会場 📍
+    </a>
+
+    <span class="address-text">
+      場所：仙台市若林区卸町２丁目５－９<br>スマホで開くとアプリが起動します
+    </span>
+  </div>
 </section>
 
 <div class="container">
@@ -309,6 +574,10 @@ TOPへ
     </div>
   </div>
 </div>
+
+<footer class="site-footer">
+  © 2027 Sendai Yamasan Co., Ltd. All Rights Reserved.
+</footer>
 
 </body>
 </html>
