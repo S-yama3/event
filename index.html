@@ -3,70 +3,187 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Ｎｅｗビジネスフェア</title>
-<meta name="description" content="2026年7月17日開催！AI活用、オフィス改革、酷暑対策、防災対策など企業の課題解決につながる最新ソリューションを展示。">
-<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800&display=swap" rel="stylesheet">
+<title>第2回 NEWビジネスフェア 2027 | COMING SOON</title>
+<meta name="description" content="2027年7月16日(金) 第2回 NEWビジネスフェア 開催決定！次世代のワークプレイスとビジネスソリューションを体感する1日。詳細情報は順次公開予定。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
 
 <style>
-/* 🌟 デザインシステムとカラーパレットの定義 */
-:root {
-  --bg-color: #fdf6ff;
-  --primary: #ffadd2;    /* ピンク */
-  --secondary: #95deea;  /* 青（水色） */
-  --accent: #fff3bf;      /* 黄色 */
-  --green: #c2f0af;      /* 緑 */
-  --purple: #d3bfff;     /* 紫 */
-  --text-color: #4a4a4a;
-  --border-color: #333;
-  --ticker-height: 60px; /* 固定アナウンスの高さ */
+/* ========================================================
+   🎬 アクセス時フルスクリーン動画イントロ
+   ======================================================== */
+#video-intro {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: #050814;
+  z-index: 9999;
+  opacity: 1;
+  transition: opacity 1s ease;
+  overflow: hidden;
 }
 
-/* 🌟 基本的なリセットとレイアウト設定 */
+#video-intro.fade-out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#video-intro.hidden {
+  display: none;
+}
+
+#intro-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.skip-intro-btn {
+  position: fixed;
+  bottom: 28px;
+  right: 28px;
+  z-index: 10000;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #ffffff;
+  background: rgba(5, 8, 20, 0.65);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(0, 243, 255, 0.6);
+  padding: 10px 18px;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 0 18px rgba(0, 243, 255, 0.25);
+  transition: all 0.25s ease;
+}
+
+.skip-intro-btn:hover {
+  background: #00f3ff;
+  color: #050814;
+  box-shadow: 0 0 24px rgba(0, 243, 255, 0.8);
+}
+
+/* ========================================================
+   🌌 近未来サイバー・デザインシステム
+   ======================================================== */
+:root {
+  --bg-dark: #050814;
+  --bg-panel: rgba(13, 20, 42, 0.65);
+  --cyan: #00f3ff;
+  --purple: #bc13fe;
+  --blue: #2563eb;
+  --text-main: #f0f4ff;
+  --text-muted: #8b9bb4;
+  --border-glow: rgba(0, 243, 255, 0.35);
+  --ticker-height: 44px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
-  font-family: 'M PLUS Rounded 1c', sans-serif;
-  background-color: var(--bg-color);
-  color: var(--text-color);
-  overflow-x: hidden; /* 横はみ出しによるガタつきを完全に防止 */
-  -webkit-text-size-adjust: 100%; /* iOSでの文字サイズ自動変化を防止 */
-  padding-top: var(--ticker-height); /* 固定ヘッダーの分だけコンテンツを下げる */
+  font-family: 'Noto Sans JP', sans-serif;
+  background-color: var(--bg-dark);
+  color: var(--text-main);
+  overflow-x: hidden;
+  padding-top: var(--ticker-height);
+  min-height: 100vh;
+  position: relative;
 }
 
-/* 🌟 上部固定のスクロールアナウンス（無限エンドレスループ改良版） */
+/* 🌌 動く近未来サイバーグリッド背景 */
+.cyber-grid {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background: 
+    radial-gradient(circle at 50% 0%, rgba(0, 243, 255, 0.14) 0%, transparent 60%),
+    radial-gradient(circle at 85% 80%, rgba(188, 19, 254, 0.14) 0%, transparent 55%),
+    linear-gradient(180deg, #050814 0%, #091026 100%);
+}
+
+.cyber-grid::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: 
+    linear-gradient(to right, rgba(0, 243, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 243, 255, 0.06) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at center, black 45%, transparent 90%);
+  -webkit-mask-image: radial-gradient(ellipse at center, black 45%, transparent 90%);
+  animation: grid-move 25s linear infinite;
+}
+
+@keyframes grid-move {
+  0% { background-position: 0 0; }
+  100% { background-position: 48px 48px; }
+}
+
+/* 浮遊するネオンオーブ */
+.orb {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(90px);
+  z-index: -1;
+  opacity: 0.45;
+  pointer-events: none;
+}
+.orb-1 {
+  width: 380px; height: 380px;
+  background: var(--cyan);
+  top: 10%; left: -100px;
+  animation: float-orb 16s infinite alternate ease-in-out;
+}
+.orb-2 {
+  width: 420px; height: 420px;
+  background: var(--purple);
+  bottom: 5%; right: -120px;
+  animation: float-orb 20s infinite alternate-reverse ease-in-out;
+}
+@keyframes float-orb {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(40px, -40px) scale(1.15); }
+}
+
+/* ========================================================
+   📡 上部ステータス・ティッカー
+   ======================================================== */
 .fixed-ticker {
   position: fixed;
-  top: 0;
-  left: 0;
+  top: 0; left: 0;
   width: 100%;
   height: var(--ticker-height);
-  background-color: #ff3366;
-  color: #ffffff;
-  z-index: 2999;
-  border-bottom: 4px solid var(--border-color);
-  box-sizing: border-box;
+  background: rgba(5, 8, 20, 0.88);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border-glow);
+  z-index: 2000;
   display: flex;
   align-items: center;
   overflow: hidden;
 }
 
-/* 文字列全体を横並びにして左に動かすためのコンテナ */
 .ticker-wrap {
   display: flex;
   white-space: nowrap;
-  backface-visibility: hidden;
-  perspective: 1000px;
   will-change: transform;
-  animation: endless-ticker 55s linear infinite; 
+  animation: endless-ticker 40s linear infinite;
 }
 
-/* テキストごとの細かな設定 */
 .ticker-text {
-  font-weight: 800;
-  font-size: 21px;
-  letter-spacing: 0.05em;
-  padding-right: 120px;
-  line-height: 1;
-  transform: translateZ(0);
+  font-family: 'Orbitron', 'Noto Sans JP', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--cyan);
+  padding-right: 100px;
+  text-shadow: 0 0 8px rgba(0, 243, 255, 0.6);
 }
 
 @keyframes endless-ticker {
@@ -74,703 +191,636 @@ body {
   100% { transform: translate3d(-25%, 0, 0); }
 }
 
-/* 🌟 背景のポップなグリッドドット装飾 */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  background-image: radial-gradient(#d1d1d1 2px, transparent 2px);
-  background-size: 35px 35px;
-  z-index: -1;
-}
-
-/* 🌟 背景を漂う5色のアブストラクトオーブ装飾 */
-.deco { 
-  position: fixed; 
-  border-radius: 50%; 
-  z-index: -1; 
-  opacity: 0.5; 
-  filter: blur(80px); 
-}
-.deco-pink { width: 400px; height: 400px; background: var(--primary); top: -100px; left: -100px; animation: float-pink 25s infinite alternate ease-in-out; }
-.deco-blue { width: 500px; height: 500px; background: var(--secondary); bottom: -150px; right: -150px; animation: float-blue 28s infinite alternate ease-in-out; }
-.deco-yellow { width: 350px; height: 350px; background: var(--accent); top: 40vh; right: -100px; animation: float-yellow 22s infinite alternate ease-in-out; }
-.deco-green { width: 450px; height: 450px; background: var(--green); bottom: 30vh; left: -150px; animation: float-green 30s infinite alternate ease-in-out; }
-.deco-purple { width: 380px; height: 380px; background: var(--purple); top: -50px; right: 20vw; animation: float-purple 26s infinite alternate ease-in-out; }
-
-@keyframes float-pink { 0% { transform: translate(0, 0); } 100% { transform: translate(50vw, 20vh); } }
-@keyframes float-blue { 0% { transform: translate(0, 0); } 100% { transform: translate(-30vw, -50vh); } }
-@keyframes float-yellow { 0% { transform: translate(0, 0); } 100% { transform: translate(-40vw, -20vh); } }
-@keyframes float-green { 0% { transform: translate(0, 0); } 100% { transform: translate(35vw, -30vh); } }
-@keyframes float-purple { 0% { transform: translate(0, 0); } 100% { transform: translate(-20vw, 40vh); } }
-
-/* 🌟 起動時のローディング・イントロ画面 */
-#intro-layer {
-  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-  background-color: var(--secondary); display: flex; align-items: center; justify-content: center;
-  z-index: 4000; 
-  transition: transform 1s cubic-bezier(0.85, 0, 0.15, 1); cursor: pointer;
-}
-.slide-up { transform: translateY(-100%); pointer-events: none; }
-.intro-content { display: flex; flex-direction: column; align-items: center; gap: 15px; width: 90%; max-width: 500px; text-align: center; }
-
-/* 📅 開催日までの残り日数表示用のポップなネオブルボックス */
-.days-countdown-box {
-  background: #ffffff;
-  border: 4px solid var(--border-color);
-  padding: 12px 30px;
-  border-radius: 20px;
-  box-shadow: 6px 6px 0px var(--border-color);
-  font-size: clamp(16px, 4.5vw, 22px);
-  font-weight: 800;
-  color: var(--text-color);
-  animation: pop-bounce 0.5s ease-out;
-}
-.days-countdown-box span.days-highlight {
-  color: #ff3366;
-  font-size: 1.4em;
-  margin: 0 4px;
-  text-shadow: 1px 1px 0px #fff;
-}
-
-@keyframes pop-bounce {
-  0% { transform: scale(0.8); opacity: 0; }
-  70% { transform: scale(1.05); }
-  100% { transform: scale(1); opacity: 1; }
-}
-
-/* ポップで太枠なタイマーボックス（秒数カウント） */
-.timer-box {
-  background: var(--accent); border: 4px solid var(--border-color);
-  width: 90px; height: 90px; display: flex; align-items: center; justify-content: center;
-  border-radius: 25px; box-shadow: 6px 6px 0px var(--border-color);
-  margin-top: 5px;
-}
-#timer-count { font-size: 3rem; color: var(--border-color); font-weight: 800; }
-
-/* 🌟 スキップ案内テキストのスタイル */
-.skip-notice {
-  font-size: 12px;
-  font-weight: 800;
-  color: #ffffff;
-  background-color: rgba(0, 0, 0, 0.15);
-  padding: 6px 16px;
-  border-radius: 50px;
-  margin-top: 10px;
-  letter-spacing: 0.05em;
-  animation: pulse-subtle 2s infinite alternate;
-}
-@keyframes pulse-subtle {
-  0% { opacity: 0.7; transform: scale(0.98); }
-  100% { opacity: 1; transform: scale(1); }
-}
-
-/* 🌟 ヘッダーナビゲーション */
-nav { display: flex; justify-content: space-between; align-items: center; padding: 20px 50px; gap: 15px; }
-.logo { font-size: clamp(18px, 4vw, 28px); color: #ff7eb9; text-shadow: 2px 2px 0px #fff, 4px 4px 0px var(--border-color); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-
 /* ========================================================
-   ✨ 新ヘッダー・ロゴデザイン
+   🧭 ナビゲーションバー
    ======================================================== */
-.new-hero {
-  text-align: center;
-  padding: 40px 20px;
-  box-sizing: border-box;
-  position: relative;
+nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 40px;
+  max-width: 1200px;
+  margin: 0 auto;
 }
 
-.main-title {
+.logo {
+  font-weight: 900;
+  font-size: clamp(16px, 3vw, 22px);
+  letter-spacing: 0.08em;
+  background: linear-gradient(90deg, #ffffff, var(--cyan));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.nav-actions {
+  display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 25px;
 }
 
-.title-row {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  align-items: center;
-}
-
-.char-box {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: clamp(32px, 7vw, 60px);
-  font-weight: 800;
-  color: #2c3e50;
-  border: 4px solid var(--border-color);
-  border-radius: 14px;
-  width: clamp(55px, 11vw, 90px);
-  height: clamp(55px, 11vw, 90px);
-  box-shadow: 0px 6px 0px var(--border-color);
-  transform: rotate(-1deg);
-  background-color: #fff;
-}
-
-.char-box:nth-child(even) { transform: rotate(2deg); }
-.bg-yellow { background-color: var(--accent); }
-.bg-blue   { background-color: var(--secondary); }
-.bg-pink   { background-color: var(--primary); }
-
-.sparkle {
-  font-size: clamp(24px, 5vw, 36px);
-  color: #ffcc00;
-  display: inline-block;
-  animation: pulse 1.5s infinite alternate;
-  margin-left: 5px;
-}
-@keyframes pulse {
-  0% { transform: scale(0.9) rotate(-5deg); }
-  100% { transform: scale(1.1) rotate(5deg); }
-}
-
-.info-date-box {
-  font-size: clamp(24px, 6vw, 42px);
-  font-weight: 800;
-  color: #2c3e50;
-  margin: 25px 0 10px;
-  text-shadow: 2px 2px 0px #fff;
-}
-.info-date-box span.weekday { font-size: 0.8em; }
-.info-date-box span.time {
-  font-size: clamp(16px, 4vw, 26px);
-  display: inline-block;
-  margin-left: 10px;
-  background: #fff;
-  padding: 2px 10px;
-  border: 3px solid var(--border-color);
-  box-shadow: 3px 3px 0px var(--border-color);
-  border-radius: 8px;
-  vertical-align: middle;
-}
-
-.info-location-link { text-decoration: none; color: inherit; display: inline-block; margin-top: 10px; }
-.info-location {
-  font-size: clamp(13px, 3.5vw, 16px);
-  font-weight: 800;
-  background: #fff;
-  border: 3px solid var(--border-color);
-  padding: 8px 20px;
-  border-radius: 50px;
-  display: inline-block;
-  box-shadow: 4px 4px 0px var(--border-color);
+.btn-cyber-sm {
+  font-family: 'Orbitron', 'Noto Sans JP', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--cyan);
+  background: rgba(0, 243, 255, 0.08);
+  border: 1px solid var(--cyan);
+  padding: 8px 18px;
+  border-radius: 4px;
+  text-decoration: none;
   cursor: pointer;
-  transition: transform 0.1s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.1s ease, background-color 0.2s ease;
+  transition: all 0.25s ease;
+  box-shadow: 0 0 12px rgba(0, 243, 255, 0.15);
 }
-.info-location-link:hover .info-location {
-  transform: translate(-3px, -3px);
-  box-shadow: 7px 7px 0px var(--border-color);
-  background-color: var(--accent); 
+.btn-cyber-sm:hover {
+  background: var(--cyan);
+  color: var(--bg-dark);
+  box-shadow: 0 0 20px rgba(0, 243, 255, 0.7);
 }
-.info-location-link:active .info-location { transform: translate(2px, 2px); box-shadow: 2px 2px 0px var(--border-color); }
 
 /* ========================================================
-   💬 重要とCHECK欄の設定（縦並び固定）
+   🚀 ヒーローセクション
    ======================================================== */
-.hero-badges-container {
-  display: flex;
-  flex-direction: column; 
-  gap: 20px;
-  max-width: 700px;       
-  margin: 35px auto 0;
-  padding: 0 15px;
-  box-sizing: border-box;
-}
-.bubble-alert {
-  background: #fff;
-  border: 3px solid var(--border-color);
-  border-radius: 20px;
-  padding: 20px;
-  box-shadow: 6px 6px 0px var(--border-color);
-  position: relative;
-  font-weight: 800;
-  font-size: 14px;
-  line-height: 1.6;
-  text-align: left;       
-}
-
-.bubble-alert.left {
-  background-color: #fffdf0;
-  animation: neobrutalism-blink 1.8s infinite ease-in-out; 
-}
-.bubble-alert.right { background-color: #f6f0ff; }
-
-@keyframes neobrutalism-blink {
-  0%, 100% { background-color: #fffdf0; border-color: var(--border-color); box-shadow: 6px 6px 0px var(--border-color); }
-  50% { background-color: #ffeef4; border-color: #ff3366; box-shadow: 6px 6px 0px #ff3366; }
-}
-
-/* 🌟 メインスライダー（お知らせバナー）のスタイル修正 */
-.slider-container {
-  position: relative; width: 100vw; height: 400px;
-  overflow: hidden; border-top: 4px solid var(--border-color); border-bottom: 4px solid var(--border-color);
-  background: #fff; left: 50%; right: 50%; margin-left: -50vw; margin-right: -50vw;
-}
-.slider-wrapper { display: flex; width: 400%; height: 100%; transition: transform 0.6s cubic-bezier(0.68, -0.55, 0.27, 1.55); }
-.slide {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: clamp(18px, 4.5vw, 32px);
-  font-weight: 800;
-  text-align: center;
-  padding: 0 20px;
-  box-sizing: border-box;
-
-  background-size: auto 100%;
-  background-position: center center;
-  background-repeat: no-repeat;
-
-  color: #fff;
-  text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
-}
-/* 各スライドの背景画像と色の設定 */
-.slide:nth-child(1),
-.slide:nth-child(4) {
-  background:
-    var(--green)
-    url('06.png')
-    center center / auto 100% no-repeat;
-}
-
-.slide:nth-child(2) {
-  background:
-    var(--primary)
-    url('05-4.png')
-    center center / auto 100% no-repeat;
-}
-
-.slide:nth-child(3) {
-  background:
-    var(--accent)
-    url('b-t3.png')
-    center center / auto 100% no-repeat;
-}
-  
-
-.slider-dots { display: flex; justify-content: center; gap: 15px; padding: 25px 0; }
-.dot { width: 15px; height: 15px; border: 3px solid var(--border-color); border-radius: 50%; cursor: pointer; background: #fff; }
-.dot.active { background: var(--primary); transform: scale(1.4); box-shadow: 3px 3px 0px var(--border-color); }
-
-/* 🌟 コンテンツカードの共通レイアウト */
-.cards-vertical { display: flex; flex-direction: column; align-items: center; gap: 60px; padding: 40px 20px 100px; box-sizing: border-box; }
-
-.card, .form-card {
-  width: 100%;
-  max-width: 950px;
-  display: flex;
-  align-items: stretch;
-  background: rgba(255, 255, 255, 0.85);
-  border: 4px solid var(--border-color);
-  border-radius: 30px;
-  box-shadow: 12px 12px 0px var(--border-color);
-  overflow: hidden;
-  box-sizing: border-box;
-  opacity: 0;
-  transition: opacity 0.8s ease-out, transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.card-link {
-    height: 350px;
-}
-.card.reverse { flex-direction: row-reverse; }
-.slide-in-left { transform: translateX(-60px); }
-.slide-in-right { transform: translateX(60px); }
-
-.card.show, .form-card.show { opacity: 1; transform: translateX(0) translateY(0); }
-
-.card-text { flex: 1; padding: 40px; box-sizing: border-box; }
-.card h3 { font-size: clamp(1.3rem, 4vw, 2rem); margin-top: 0; border-bottom: 4px solid var(--accent); display: inline-block; padding-bottom: 5px; }
-.card h3 span.badge { font-size: 0.85rem; background: var(--secondary); border: 2.5px solid var(--border-color); padding: 4px 12px; border-radius: 12px; margin-left: 10px; display: inline-block; box-shadow: 3px 3px 0px var(--border-color); font-weight: 800; transition: transform 0.2s; white-space: nowrap; vertical-align: middle; }
-.card p { font-size: clamp(0.9rem, 2.5vw, 1.05rem); line-height: 1.6; margin-bottom: 0; }
-.card-image {
-    flex: 0 0 40%;   /* カードの40%を画像 */
-    overflow: hidden;
-}
-
-.card-image img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  display: block;
-}
-
-.card-link { text-decoration: none; color: inherit; }
-.card.show.card-link {
-  transition: opacity 0.8s ease-out, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease, background-color 0.3s ease;
-}
-.card.show.card-link:hover {
-  transform: translate(-10px, -10px);
-  box-shadow: 22px 22px 0px var(--border-color);
-  background: rgba(255, 255, 255, 0.95);
-}
-.card.show.card-link:hover h3 span.badge { transform: rotate(-3deg) scale(1.05); }
-
-.form-card { display: block; margin-bottom: 100px; width: 100%; }
-
-/* 🌟 追加：終了メッセージ表示用のネオブルスタイル */
-.closed-msg-box {
-  background: #fff0f4;
-  border: 4px dashed #ff3366;
-  border-radius: 20px;
+.hero {
+  max-width: 1050px;
+  margin: 20px auto 60px;
   padding: 40px 20px;
   text-align: center;
-  font-weight: 800;
-  color: #ff3366;
-  font-size: clamp(16px, 4.5vw, 24px);
-  box-shadow: 6px 6px 0px var(--border-color);
-  box-sizing: border-box;
-  width: 100%;
+  position: relative;
 }
 
-/* ========================================================
-   🚀 画面右側に固定する「申込ボタン」
-   ======================================================== */
-.shortcut-entry-btn {
-  position: fixed;
-  top: 50%;
-  right: 30px;
-  transform: translateY(-50%) scale(0.8);
-  width: 90px;
-  height: 90px;
-  border-radius: 50%;
-  background: var(--green);
-  border: 4px solid var(--border-color);
-  box-shadow: 6px 6px 0px var(--border-color);
-  cursor: pointer;
-  z-index: 999;
-  display: flex;
-  flex-direction: column;
+.edition-badge {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  font-family: inherit;
+  gap: 10px;
+  padding: 6px 20px;
+  border-radius: 50px;
+  background: rgba(188, 19, 254, 0.15);
+  border: 1px solid rgba(188, 19, 254, 0.6);
+  color: #e5a9ff;
+  font-family: 'Orbitron', 'Noto Sans JP', sans-serif;
+  font-size: clamp(12px, 2.5vw, 14px);
   font-weight: 800;
-  font-size: 13px;
-  color: var(--text-color);
-  text-decoration: none;
-  opacity: 1;
-  pointer-events: auto;
-  transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, background-color 0.2s ease;
+  letter-spacing: 0.18em;
+  margin-bottom: 24px;
+  box-shadow: 0 0 20px rgba(188, 19, 254, 0.3);
 }
-.shortcut-entry-btn.visible { opacity: 1; transform: translateY(-50%) scale(1); pointer-events: auto; }
-.shortcut-entry-btn:hover {
-  transform: translateY(-55%) translate(-4px, 0px) scale(1.05);
-  box-shadow: 10px 10px 0px var(--border-color);
-  background: #b2ec9c;
+
+.edition-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 10px var(--cyan);
+  animation: blink 1.5s infinite alternate;
 }
-.shortcut-entry-btn:active { transform: translateY(-48%) translate(2px, 0px) scale(0.98); box-shadow: 2px 2px 0px var(--border-color); }
-.shortcut-entry-btn .icon { font-size: 24px; margin-bottom: 2px; }
+
+@keyframes blink {
+  0% { opacity: 0.3; transform: scale(0.8); }
+  100% { opacity: 1; transform: scale(1.2); }
+}
+
+.hero-title {
+  margin: 0 0 16px;
+  line-height: 1.15;
+}
+
+.hero-title .en {
+  display: block;
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(38px, 8vw, 76px);
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  background: linear-gradient(135deg, #ffffff 20%, var(--cyan) 60%, var(--purple) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 24px rgba(0, 243, 255, 0.35));
+}
+
+.hero-title .jp {
+  display: block;
+  font-size: clamp(24px, 5vw, 44px);
+  font-weight: 900;
+  letter-spacing: 0.15em;
+  color: #ffffff;
+  margin-top: 6px;
+  text-shadow: 0 0 18px rgba(0, 243, 255, 0.5);
+}
+
+.hero-subtitle {
+  font-size: clamp(14px, 2.8vw, 18px);
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+  margin-bottom: 40px;
+}
 
 /* ========================================================
-   🔒 ログインモーダル
+   ⏱️ リアルタイム・カウントダウンパネル
+   ======================================================== */
+.countdown-container {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(10px, 2.5vw, 22px);
+  max-width: 720px;
+  margin: 0 auto 45px;
+}
+
+.time-box {
+  background: var(--bg-panel);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-glow);
+  border-radius: 14px;
+  padding: clamp(14px, 3vw, 24px) 10px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4), inset 0 0 15px rgba(0, 243, 255, 0.08);
+}
+
+.time-box::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+}
+
+.time-num {
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(28px, 6vw, 52px);
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 0 0 16px rgba(0, 243, 255, 0.7);
+  line-height: 1;
+}
+
+.time-label {
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(10px, 2vw, 12px);
+  font-weight: 700;
+  color: var(--cyan);
+  letter-spacing: 0.15em;
+  margin-top: 8px;
+}
+
+/* ========================================================
+   📅 開催概要・ホログラムカード
+   ======================================================== */
+.event-info-card {
+  background: var(--bg-panel);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(0, 243, 255, 0.4);
+  border-radius: 20px;
+  padding: clamp(24px, 4vw, 40px);
+  max-width: 820px;
+  margin: 0 auto;
+  box-shadow: 0 0 40px rgba(0, 243, 255, 0.12);
+  position: relative;
+}
+
+.corner {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-color: var(--cyan);
+  border-style: solid;
+}
+.corner.tl { top: -1px; left: -1px; border-width: 3px 0 0 3px; border-top-left-radius: 8px; }
+.corner.tr { top: -1px; right: -1px; border-width: 3px 3px 0 0; border-top-right-radius: 8px; }
+.corner.bl { bottom: -1px; left: -1px; border-width: 0 0 3px 3px; border-bottom-left-radius: 8px; }
+.corner.br { bottom: -1px; right: -1px; border-width: 0 3px 3px 0; border-bottom-right-radius: 8px; }
+
+.date-display {
+  font-family: 'Orbitron', 'Noto Sans JP', sans-serif;
+  font-size: clamp(22px, 5vw, 38px);
+  font-weight: 900;
+  color: #ffffff;
+  letter-spacing: 0.06em;
+  margin-bottom: 12px;
+}
+
+.date-display .accent-cyan {
+  color: var(--cyan);
+  text-shadow: 0 0 12px rgba(0, 243, 255, 0.6);
+}
+
+.time-badge {
+  display: inline-block;
+  font-size: clamp(13px, 2.5vw, 16px);
+  font-weight: 700;
+  color: var(--bg-dark);
+  background: var(--cyan);
+  padding: 4px 14px;
+  border-radius: 4px;
+  vertical-align: middle;
+  margin-left: 8px;
+  box-shadow: 0 0 15px rgba(0, 243, 255, 0.6);
+}
+
+.venue-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 24px;
+}
+
+.venue-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: var(--text-main);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 700;
+  transition: all 0.25s ease;
+}
+
+.venue-btn:hover {
+  border-color: var(--cyan);
+  background: rgba(0, 243, 255, 0.12);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 243, 255, 0.2);
+}
+
+/* ========================================================
+   🔒 コンテンツ準備中（COMING SOON）グリッド
+   ======================================================== */
+.teaser-section {
+  max-width: 1050px;
+  margin: 0 auto 90px;
+  padding: 0 20px;
+}
+
+.section-header {
+  text-align: center;
+  margin-bottom: 40px;
+}
+
+.section-header .sub {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 13px;
+  color: var(--cyan);
+  letter-spacing: 0.25em;
+  display: block;
+  margin-bottom: 8px;
+}
+
+.section-header h2 {
+  font-size: clamp(22px, 4vw, 32px);
+  margin: 0;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.teaser-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 24px;
+}
+
+.teaser-card {
+  background: var(--bg-panel);
+  backdrop-filter: blur(10px);
+  border: 1px dashed rgba(0, 243, 255, 0.35);
+  border-radius: 16px;
+  padding: 30px 24px;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.3s ease, border-color 0.3s ease;
+}
+
+.teaser-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--purple);
+  border-style: solid;
+  box-shadow: 0 10px 30px rgba(188, 19, 254, 0.2);
+}
+
+.teaser-card::after {
+  content: "";
+  position: absolute;
+  top: -100%;
+  left: 0;
+  width: 100%;
+  height: 50%;
+  background: linear-gradient(180deg, transparent, rgba(0, 243, 255, 0.08), transparent);
+  animation: scanline 5s infinite linear;
+  pointer-events: none;
+}
+
+@keyframes scanline {
+  0% { top: -100%; }
+  100% { top: 200%; }
+}
+
+.status-tag {
+  display: inline-block;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--purple);
+  background: rgba(188, 19, 254, 0.15);
+  border: 1px solid rgba(188, 19, 254, 0.45);
+  padding: 4px 10px;
+  border-radius: 4px;
+  margin-bottom: 16px;
+}
+
+.teaser-card h3 {
+  font-size: 19px;
+  margin: 0 0 12px;
+  color: #ffffff;
+  letter-spacing: 0.05em;
+}
+
+.teaser-card p {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.entry-notice-box {
+  margin-top: 40px;
+  background: linear-gradient(135deg, rgba(0, 243, 255, 0.08), rgba(188, 19, 254, 0.12));
+  border: 1px solid rgba(0, 243, 255, 0.4);
+  border-radius: 16px;
+  padding: 32px 24px;
+  text-align: center;
+}
+
+.entry-notice-box h3 {
+  font-family: 'Orbitron', 'Noto Sans JP', sans-serif;
+  font-size: clamp(18px, 3.5vw, 24px);
+  color: var(--cyan);
+  margin: 0 0 12px;
+  letter-spacing: 0.08em;
+}
+
+.entry-notice-box p {
+  font-size: 14px;
+  color: var(--text-main);
+  line-height: 1.8;
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+/* ========================================================
+   🔒 管理者ログインモーダル
    ======================================================== */
 .modal-overlay {
-  position: fixed; inset: 0; background: rgba(0,0,0,0.5);
-  display: flex; align-items: center; justify-content: center;
-  z-index: 5000; 
-  opacity: 0; pointer-events: none;
-  transition: opacity 0.3s ease; padding: 20px; box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 4, 12, 0.8);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 5000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+  padding: 20px;
 }
-.modal-overlay.active { opacity: 1; pointer-events: auto; }
+.modal-overlay.active {
+  opacity: 1;
+  pointer-events: auto;
+}
 
 .modal-box {
-  background: #fff; border: 4px solid var(--border-color);
-  border-radius: 25px; padding: clamp(20px, 5vw, 35px); width: 100%; max-width: 380px;
-  box-shadow: 10px 10px 0px var(--border-color); text-align: center;
-  transform: scale(0.85); transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-  box-sizing: border-box;
+  background: #0c1328;
+  border: 1px solid var(--cyan);
+  border-radius: 16px;
+  padding: 32px 28px;
+  width: 100%;
+  max-width: 360px;
+  box-shadow: 0 0 35px rgba(0, 243, 255, 0.25);
+  text-align: center;
+  transform: scale(0.9);
+  transition: transform 0.25s ease;
 }
-.modal-overlay.active .modal-box { transform: scale(1); }
+.modal-overlay.active .modal-box {
+  transform: scale(1);
+}
 
-.modal-box h2 { margin-top: 0; font-size: clamp(1.3rem, 4vw, 1.6rem); color: var(--text-color); margin-bottom: 20px; }
+.modal-box h2 {
+  margin: 0 0 20px;
+  font-size: 18px;
+  color: var(--cyan);
+  letter-spacing: 0.1em;
+}
+
 .modal-input {
-  width: 100%; padding: 14px; font-size: 1.3rem; text-align: center;
-  border: 3px solid var(--border-color); border-radius: 14px;
-  box-sizing: border-box; margin-bottom: 15px; font-family: inherit;
-  box-shadow: inset 2px 2px 5px rgba(0,0,0,0.08); -webkit-appearance: none;
+  width: 100%;
+  padding: 12px;
+  font-size: 1.3rem;
+  text-align: center;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(0, 243, 255, 0.5);
+  border-radius: 8px;
+  margin-bottom: 14px;
+  font-family: 'Orbitron', sans-serif;
+  letter-spacing: 0.3em;
 }
-.modal-input:focus { outline: none; background: #fffdf3; border-color: var(--text-color); }
+.modal-input:focus {
+  outline: none;
+  border-color: var(--cyan);
+  box-shadow: 0 0 12px rgba(0, 243, 255, 0.4);
+}
 
-.modal-btns { display: flex; gap: 12px; justify-content: center; width: 100%; }
-.modal-btn {
-  flex: 1; font-family: inherit; font-weight: bold; border: 3px solid var(--border-color);
-  padding: 12px 16px; border-radius: 50px; cursor: pointer; font-size: clamp(13px, 3.5vw, 15px);
-  box-shadow: 3px 3px 0px var(--border-color); transition: transform 0.1s, box-shadow 0.1s;
-  white-space: nowrap; box-sizing: border-box;
+.modal-btns {
+  display: flex;
+  gap: 12px;
 }
-.modal-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0px var(--border-color); }
-.btn-submit { background: var(--purple); color: var(--text-color); }
-.btn-cancel { background: #eee; color: var(--text-color); }
-.error-msg { color: #ff5c5c; font-size: 0.85rem; font-weight: bold; margin-bottom: 15px; display: none; }
+
+.modal-btn {
+  flex: 1;
+  padding: 11px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s;
+}
+.btn-submit {
+  background: var(--cyan);
+  color: var(--bg-dark);
+}
+.btn-submit:hover {
+  box-shadow: 0 0 16px rgba(0, 243, 255, 0.7);
+}
+.btn-cancel {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-main);
+}
+.error-msg {
+  color: #ff4d6d;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 14px;
+  display: none;
+}
 
 /* ========================================================
-   📱 レスポンシブメディアクエリ
+   🦶 フッター
    ======================================================== */
-@media (max-width: 1024px) {
-  nav { padding: 20px 30px; }
-  .card-text { padding: 30px; }
-  .slide-in-left { transform: translateX(-40px); }
-  .slide-in-right { transform: translateX(40px); }
-}
-
-@media (max-width: 768px) {
-  .card-link {
-    height: auto;
-  }
-  nav { padding: 15px 20px; }
-  .logo { text-shadow: 1.5px 1.5px 0px #fff, 3px 3px 0px var(--border-color); }
-  
-  .slider-container { height: 280px; }
-  
-  .card, .card.reverse { flex-direction: column; align-items: stretch; }
-  .card-link .card-image {
-    min-height: 140px;
-    max-height: 140px;
-    flex: 0 0 140px;
-    order: -1;
-  }
-  .card-text { padding: 25px 20px; }
-  .card h3 { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; border-bottom: none; }
-  .card h3 span.badge { margin-left: 0; }
-  
-  .slide-in-left { transform: translateX(-15px) translateY(25px); }
-  .slide-in-right { transform: translateX(15px) translateY(25px); }
-  
-  .cards-vertical { gap: 40px; padding: 20px 15px 60px; }
-  .form-card { margin-bottom: 40px; }
-  
-  .card.show.card-link:hover { transform: translate(-4px, -4px); box-shadow: 16px 16px 0px var(--border-color); }
-
-  .shortcut-entry-btn { width: 75px; height: 75px; right: 15px; font-size: 11px; }
-  .shortcut-entry-btn.visible { transform: translateY(-50%) scale(1); }
-  .shortcut-entry-btn:hover { transform: translateY(-52%) scale(1.02); }
-  .shortcut-entry-btn .icon { font-size: 20px; }
-}
-
 .site-footer {
   text-align: center;
-  padding: 20px;
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--text-color);
-  margin-top: 40px;
+  padding: 28px 20px;
+  font-family: 'Orbitron', 'Noto Sans JP', sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-/* 📍 マップアイコンのスタイル */
-.map-icon {
-  margin-left: 10px;
-  font-size: 1.2em;
-  text-decoration: none;
-  display: inline-block;
-  transition: transform 0.2s ease;
+@media (max-width: 600px) {
+  nav { padding: 14px 20px; }
+  .time-badge { display: block; margin: 10px auto 0; width: fit-content; }
+  .venue-btn { width: 100%; justify-content: center; }
+  .skip-intro-btn { bottom: 20px; right: 20px; padding: 8px 14px; font-size: 11px; }
 }
-.map-icon:hover {
-  transform: scale(1.2);
-}
-
 </style>
 </head>
-<body onclick="handleInteraction()">
+<body>
 
+<!-- 🎬 アクセス時フルスクリーン動画（8秒・最後1秒で透過） -->
+<div id="video-intro" aria-hidden="true">
+  <video id="intro-video" autoplay muted playsinline preload="auto">
+    <source src="images/Office_stars.mp4" type="video/mp4">
+  </video>
+  <button type="button" class="skip-intro-btn" onclick="finishIntro(true)">SKIP INTRO ▶</button>
+</div>
+
+<div class="cyber-grid"></div>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<!-- 上部ステータスバー -->
 <div class="fixed-ticker">
   <div class="ticker-wrap">
-    <div class="ticker-text">⚠️事前エントリー必須⚠️エントリー完了後にメールで届く承認後のＱＲコードが入場券となります⚠️</div>
-    <div class="ticker-text">⚠️事前エントリー必須⚠️エントリー完了後にメールで届く承認後のＱＲコードが入場券となります⚠️</div>
-    <div class="ticker-text">⚠️事前エントリー必須⚠️エントリー完了後にメールで届く承認後のＱＲコードが入場券となります⚠️</div>
-    <div class="ticker-text">⚠️事前エントリー必須⚠️エントリー完了後にメールで届く承認後のＱＲコードが入場券となります⚠️</div>
+    <div class="ticker-text">SYSTEM INITIALIZING // 2027.07.16 (FRI) 第2回 NEWビジネスフェア 開催決定 // DETAILS COMING SOON...</div>
+    <div class="ticker-text">SYSTEM INITIALIZING // 2027.07.16 (FRI) 第2回 NEWビジネスフェア 開催決定 // DETAILS COMING SOON...</div>
+    <div class="ticker-text">SYSTEM INITIALIZING // 2027.07.16 (FRI) 第2回 NEWビジネスフェア 開催決定 // DETAILS COMING SOON...</div>
+    <div class="ticker-text">SYSTEM INITIALIZING // 2027.07.16 (FRI) 第2回 NEWビジネスフェア 開催決定 // DETAILS COMING SOON...</div>
   </div>
 </div>
 
-<div class="deco deco-pink"></div>
-<div class="deco deco-blue"></div>
-<div class="deco deco-yellow"></div>
-<div class="deco deco-green"></div>
-<div class="deco deco-purple"></div>
-
-<div id="intro-layer">
-  <div class="intro-content">
-    <h1 style="color:#fff; text-shadow:4px 4px 0px var(--border-color); font-size:clamp(22px, 5.5vw, 30px); margin:0;">Loading...</h1>
-    
-    <div class="days-countdown-box">
-      開催まで<span id="days-count" class="days-highlight">--</span>
-    </div>
-
-    <div class="skip-notice">
-      👆 <!--画面をクリックするとメインページが開きます-->
-    </div>
+<!-- ナビゲーション -->
+<nav>
+  <div class="logo">NEW BUSINESS FAIR × 仙台山三</div>
+  <div class="nav-actions">
+    <button class="btn-cyber-sm" onclick="openLoginModal(event)">STAFF LOGIN</button>
   </div>
-</div>
-
-<button class="shortcut-entry-btn" id="shortcutBtn" onclick="scrollToAndOpenForm(event)">
-  <span class="icon">💌</span>
-  <span>申込する</span>
-</button>
-
-<div id="main-content">
-  <nav>
-  <div class="logo">Ｎｅｗビジネスフェア×仙台山三 ✨</div>
-  <a href="brand-list.html" style="margin-right: 10px; font-weight:bold; text-decoration:none; color:var(--text-color); border:3px solid var(--border-color); padding:8px 12px; border-radius:50px; background:#fff; font-size: 13px; box-shadow: 3px 3px 0px var(--border-color);">出展社一覧</a>
-  
-  <a href="javascript:void(0)" onclick="openLoginModal(event)" style="font-weight:bold; text-decoration:none; color:var(--text-color); border:3px solid var(--border-color); padding:8px 18px; border-radius:50px; background:#fff; font-size: 13px; box-shadow: 3px 3px 0px var(--border-color); transition: transform 0.1s; white-space: nowrap;" onmousedown="this.style.transform='translate(2px, 2px)'" onmouseup="this.style.transform='none'">Login</a>
 </nav>
 
-  <section class="new-hero">
-    <div class="main-title">
-      <div class="title-row">
-        <div class="char-box bg-yellow">N</div>
-        <div class="char-box bg-yellow">E</div>
-        <div class="char-box bg-yellow">W</div>
-        <span class="sparkle">✨</span>
-      </div>
-      <div class="title-row" style="margin-top: 5px;">
-        <div class="char-box bg-blue">ビ</div>
-        <div class="char-box bg-blue">ジ</div>
-        <div class="char-box bg-blue">ネ</div>
-        <div class="char-box bg-blue">ス</div>
-      </div>
-      <div class="title-row" style="margin-top: 5px;">
-        <div class="char-box bg-pink">フ</div>
-        <div class="char-box bg-pink">ェ</div>
-        <div class="char-box bg-pink">ア</div>
-      </div>
-    </div>
-    
-    <div class="info-date-box">
-      2026年7月17日<span class="weekday">(金)</span> <span class="time">10:00～17:00 開催</span>
-    </div>
-    
-<div style="display: flex; flex-direction: column; align-items: center; gap: 10px;">
-  
-  <a href="https://maps.google.com/?q=38.25389082286909, 140.92432298674345" target="_blank" rel="noopener noreferrer" class="info-location-link" onclick="event.stopPropagation();">
-    <div class="info-location">
-      📍 場所：仙台山三本社（仙台市若林区卸町2丁目5-9）
-    </div>
-  </a>
-
-  <a href="map.html" class="info-location-link" onclick="event.stopPropagation();">
-    <div class="info-location">
-      📍 専用駐車場ＭＡＰ 🗺️
-    </div>
-  </a>
-
-</div>
-
-
-    <div class="hero-badges-container">
-      <div class="bubble-alert left">
-        <span style="color: #ff3366; font-size: 24px;">⚠️ 【重要】</span><br>
-        本イベントは終了いたしました。たくさんのご来場ありがとうございました。
-      </div>
-      <div class="bubble-alert right">
-        <span style="color: #ff9900; font-size: 24px;">🎁 Check!</span><br>
-        当日アンケートにご協力いただきありがとうございました。
-      </div>
-    </div>
-  </section>
-
-  <div class="slider-container">
-    <div class="slider-wrapper" id="slider">
-      <div class="slide"> </div>
-      <div class="slide"> </div>
-      <div class="slide"> </div>
-      <div class="slide"> </div>
-    </div>
-  </div>
-  <div class="slider-dots">
-    <div class="dot active" onclick="dotClick(0, event)"></div>
-    <div class="dot" onclick="dotClick(1, event)"></div>
-    <div class="dot" onclick="dotClick(2, event)"></div>
+<!-- ヒーローセクション -->
+<section class="hero">
+  <div class="edition-badge">
+    <span class="edition-dot"></span>
+    <span>2ND EDITION // COMING SOON</span>
   </div>
 
-  <section class="cards-vertical">
-    
-    <a href="seminar.html" class="card slide-in-left card-link">
-      <div class="card-text">
-        <h3 style="border-bottom: 4px solid var(--purple);">✨ 注目のイベント特別セミナー <span class="badge">詳しく見る 👉</span></h3>
-        <p style="margin-top:5px; margin-bottom:5px;">
-        <span style="font-weight:bold; color:#1a73e8;">
-          【セミナー1】 11:00～
-        </span>
-        <span style="font-size:15px; font-weight:800;">
-            🎤 AI活用による1on1の質的向上とエンゲージメント向上へのアプローチ
-        </span>
-      </p>
-        <p style="font-size: 13px; color: #666; margin-bottom: 5px;">講師：TONOME株式会社 代表取締役CEO プロコーチ 小笠原 広大 氏</p>
-        
-        <div style="border-top: 2px dashed #ccc; margin: 8px 0;"></div>
-        
-        <p style="margin-top:5px; margin-bottom:5px;">
-        <span style="font-weight:bold; color:#e91e63;">
-          【セミナー2】 14:00～
-        </span>
-        <span style="font-size:15px; font-weight:800;">
-            🎤 ライオン事務器がお届けするエンゲージメントを高める ”ワーキングプレイス”
-        </span>
-      </p>
-        <p style="font-size: 13px; color: #666;">講師：株式会社ライオン事務器 商品本部オフィス環境エンジニアリング部 部長 中柴 秀明 氏</p>
-      </div>
-    </a>
+  <h1 class="hero-title">
+    <span class="en">NEW BUSINESS FAIR</span>
+    <span class="jp">第2回 NEWビジネスフェア</span>
+  </h1>
 
-    <a href="content1.html" class="card reverse slide-in-right card-link">
-      <div class="card-text">
-        <h3>現場と事務所の<br>「酷暑リスク」軽減 <span class="badge">詳しく見る 👉</span></h3>
-        <p>年々厳しさを増す夏の暑さ。従業員の健康を守り生産性を落とさないための最新トレンドをご紹介します。</p>
-        <p style="font-size: 13px; font-weight: bold; margin-top: 10px; color: #666;"></p>
-      </div>
-      <div class="card-image">
-    <img src="images/1-0-0-0.jpg" alt="">
-</div>
-    </a>
+  <p class="hero-subtitle">
+    次世代のワークスタイルとビジネスソリューションが、再び仙台に集結する。
+  </p>
 
-    <a href="content2.html" class="card slide-in-left card-link">
-      <div class="card-text">
-        <h3>リアルに体感！<br>ライブオフィス公開 <span class="badge">詳しく見る 👉</span></h3>
-        <p>カタログだけでは分からない、社員が実際に働く「生きた空間」をご案内。コミュニケーションを活性化させる仕掛けが満載です。</p>
-        <p style="font-size: 13px; font-weight: bold; margin-top: 10px; color: #666;"></p>
-      </div>
-      <div class="card-image">
-    <img src="images/5F-0.jpg" alt="">
-</div>
-    </a>
-
-    <a href="content3.html" class="card reverse slide-in-right card-link">
-      <div class="card-text">
-        <h3>今すぐ始める<br>オフィスの防災対策 <span class="badge">詳しく見る 👉</span></h3>
-        <p>いつ起こるか分からない災害への備え。準備からオフィスの安全対策まで、企業の安全配慮義務に応えるソリューションをご紹介。</p>
-        <p style="font-size: 13px; font-weight: bold; margin-top: 10px; color: #666;"></p>
-      </div>
-      <div class="card-image">
-    <img src="images/c3-0-0.jpg" alt="">
+  <!-- カウントダウン -->
+  <div class="countdown-container" aria-label="開催までのカウントダウン">
+    <div class="time-box">
+      <div class="time-num" id="cd-days">---</div>
+      <div class="time-label">DAYS</div>
     </div>
-    </a>
-
-  <a href="content4.html" class="card slide-in-left card-link">
-      <div class="card-text">
-        <h3>次世代ワークプレイスＤＸ <span class="badge">詳しく見る 👉</span></h3>
-        <p>会議室のデジタル化、強固なインフラ、業務自動化など、ITの力でオフィスを革新。生産性を最大化するための最新ITソリューションをご提案します。</p>
-      </div>
-      <div class="card-image">
-        <img src="images/c04.jpg" alt="ITソリューション">
-      </div>
-    </a>
-
-    <div class="form-card slide-in-left" id="entryFormSection">
-      <div class="closed-msg-box">
-        🏁 イベントは終了しました。<br>ありがとうございました。
-      </div>
+    <div class="time-box">
+      <div class="time-num" id="cd-hours">--</div>
+      <div class="time-label">HOURS</div>
     </div>
-  </section>
-</div>
+    <div class="time-box">
+      <div class="time-num" id="cd-mins">--</div>
+      <div class="time-label">MINUTES</div>
+    </div>
+    <div class="time-box">
+      <div class="time-num" id="cd-secs">--</div>
+      <div class="time-label">SECONDS</div>
+    </div>
+  </div>
 
+  <!-- 開催概要ボックス -->
+  <div class="event-info-card">
+    <div class="corner tl"></div>
+    <div class="corner tr"></div>
+    <div class="corner bl"></div>
+    <div class="corner br"></div>
+
+    <div class="date-display">
+      <span class="accent-cyan">2027</span>年<span class="accent-cyan">7</span>月<span class="accent-cyan">16</span>日 (金)
+      <span class="time-badge">開催予定</span>
+    </div>
+    <p style="color: var(--text-muted); font-size: 13px; margin: 0;">
+      ※開催時間・タイムスケジュールは決定次第本ページにて公開いたします。
+    </p>
+
+    <div class="venue-links">
+      <a href="https://maps.google.com/?q=38.25389082286909,140.92432298674345" target="_blank" rel="noopener noreferrer" class="venue-btn">
+        <span>📍 会場：仙台山三本社（仙台市若林区卸町2丁目5-9）</span>
+      </a>
+      <a href="map.html" class="venue-btn">
+        <span>🗺️ 専用駐車場ＭＡＰ</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- 予告コンテンツセクション（詳細未定） -->
+<section class="teaser-section">
+  <div class="section-header">
+    <span class="sub">NEXT STAGE PREPARATION</span>
+    <h2>企画・展示コンテンツ</h2>
+  </div>
+
+  <div class="teaser-grid">
+    <div class="teaser-card">
+      <span class="status-tag">STATUS // PLANNING</span>
+      <h3>出展メーカー・展示テーマ</h3>
+      <p>AI・DXソリューション、最新オフィス空間提案、環境・防災対策など、現在出展企業および展示テーマを企画調整中です。公開まで今しばらくお待ちください。</p>
+    </div>
+
+    <div class="teaser-card">
+      <span class="status-tag">STATUS // PLANNING</span>
+      <h3>ライブオフィス・体感企画</h3>
+      <p>実際の働く空間を体感できるライブオフィス見学や、最新の業務効率化ツールに触れられる体験ブースを準備中です。</p>
+    </div>
+  </div>
+
+  <div class="entry-notice-box">
+    <h3>PRE-ENTRY // 事前来場エントリーについて</h3>
+    <p>
+      事前来場エントリーの受付開始時期および申込フォームは、本サイトにて順次公開いたします。<br>
+      前回同様、事前登録によるスムーズなQRコード入場を予定しております。続報をお待ちください。
+    </p>
+  </div>
+</section>
+
+<!-- 管理者ログインモーダル -->
 <div id="login-modal" class="modal-overlay" onclick="closeLoginModal()">
   <div class="modal-box" onclick="event.stopPropagation()">
-    <h2>🔒 パスワード入力</h2>
+    <h2>🔒 STAFF AUTHENTICATION</h2>
     <input type="password" id="pass-input" class="modal-input" placeholder="••••" maxlength="10">
     <div id="error-message" class="error-msg">パスワードが違います</div>
     <div class="modal-btns">
@@ -780,89 +830,140 @@ nav { display: flex; justify-content: space-between; align-items: center; paddin
   </div>
 </div>
 
+<footer class="site-footer">
+  © 2027 Sendai Yamasan Co., Ltd. All Rights Reserved.
+</footer>
+
 <script>
-let isIntro = true, currentSlide = 0, autoTimer;
+// ========================================================
+// 🎬 動画イントロ制御（8秒動画・残り1秒から透過）
+// ========================================================
+const videoIntro = document.getElementById('video-intro');
+const introVideo = document.getElementById('intro-video');
 
-const slider = document.getElementById('slider');
-const dots = document.querySelectorAll('.dot');
-const introLayer = document.getElementById('intro-layer');
-const shortcutBtn = document.getElementById('shortcutBtn');
+let isFading = false;
+let isFinished = false;
+let fallbackTimer = null;
+let hideTimer = null;
 
-function updateSliderUI() {
-  slider.style.transition = "transform 0.6s cubic-bezier(0.68, -0.55, 0.27, 1.55)";
-  slider.style.transform = `translateX(-${currentSlide * 25}%)`;
-  dots.forEach((d, i) => d.classList.toggle('active', i === (currentSlide % 3)));
-  if (currentSlide === 3) {
+function startFadeOut() {
+  if (isFading || isFinished) return;
+  isFading = true;
+
+  clearTimeout(fallbackTimer);
+  videoIntro.classList.add('fade-out');
+
+  // CSSの transition: opacity 1s ease に合わせて1秒後に完全非表示化
+  hideTimer = setTimeout(() => {
+    finishIntro(false);
+  }, 1000);
+}
+
+function finishIntro(instant = false) {
+  if (isFinished) return;
+  isFinished = true;
+
+  clearTimeout(fallbackTimer);
+  clearTimeout(hideTimer);
+
+  if (instant) {
+    videoIntro.style.transition = 'opacity 0.35s ease';
+    videoIntro.classList.add('fade-out');
     setTimeout(() => {
-      slider.style.transition = "none";
-      currentSlide = 0;
-      slider.style.transform = `translateX(0%)`;
-      dots[0].classList.add('active');
-    }, 600);
+      introVideo.pause();
+      videoIntro.classList.add('hidden');
+    }, 350);
+  } else {
+    introVideo.pause();
+    videoIntro.classList.add('hidden');
   }
 }
 
-function exitIntro() {
-  introLayer.classList.add('slide-up');
-  isIntro = false;
-  startMainSliderTimer();
-}
+// 再生位置を監視し、残り1秒（8秒動画なら7.0秒以降）になったら透過開始
+introVideo.addEventListener('timeupdate', () => {
+  if (isFading || isFinished) return;
 
-function startMainSliderTimer() {
-  clearInterval(autoTimer);
-  autoTimer = setInterval(() => { currentSlide++; updateSliderUI(); }, 5000);
-}
+  const duration = (introVideo.duration && isFinite(introVideo.duration))
+    ? introVideo.duration
+    : 8; // メタデータ未取得時のフォールバックは8秒
+  const remaining = duration - introVideo.currentTime;
 
-// 画面をクリックした時のみメインページ（イントロ非表示）を開く
-function handleInteraction() { 
-  if (isIntro) {
-    exitIntro();
+  if (remaining <= 1.0) {
+    startFadeOut();
   }
-}
+});
 
-function dotClick(idx, e) {
-  e.stopPropagation();
-  currentSlide = idx;
-  updateSliderUI();
-  startMainTimer();
-}
+// 動画終了時も念のためフェードアウトへ移行
+introVideo.addEventListener('ended', () => {
+  startFadeOut();
+});
 
-function startMainTimer() {
-  clearInterval(autoTimer);
-  autoTimer = setInterval(() => { currentSlide++; updateSliderUI(); }, 5000);
-}
+// 動画読み込みエラーや自動再生不可の場合もページ表示をブロックしない
+introVideo.addEventListener('error', () => {
+  finishIntro(true);
+});
 
-function scrollToAndOpenForm(e) {
-  e.stopPropagation();
-}
-
-function initScrollAnimation() {
-  const targetCards = document.querySelectorAll('.card, .form-card');
-  const observerOptions = { root: null, rootMargin: '0px', threshold: 0.05 };
-
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('show');
-      }
+window.addEventListener('DOMContentLoaded', () => {
+  const playPromise = introVideo.play();
+  if (playPromise !== undefined) {
+    playPromise.catch(() => {
+      // 自動再生がブロックされた場合は即座にメインページへ遷移
+      finishIntro(true);
     });
-  }, observerOptions);
+  }
 
-  targetCards.forEach(card => observer.observe(card));
+  // 8秒動画 + 余裕1秒（計9秒）の安全タイマー
+  fallbackTimer = setTimeout(() => {
+    startFadeOut();
+  }, 8000);
+});
+
+// ========================================================
+// ⏱️ 2027年7月16日 10:00 までのリアルタイムカウントダウン
+// ========================================================
+const TARGET_DATE = new Date('2027-07-16T10:00:00+09:00').getTime();
+
+function updateCountdown() {
+  const now = new Date().getTime();
+  const diff = TARGET_DATE - now;
+
+  if (diff <= 0) {
+    document.getElementById('cd-days').textContent = '000';
+    document.getElementById('cd-hours').textContent = '00';
+    document.getElementById('cd-mins').textContent = '00';
+    document.getElementById('cd-secs').textContent = '00';
+    return;
+  }
+
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+  const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+  const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+  const secs = Math.floor((diff % (1000 * 60)) / 1000);
+
+  document.getElementById('cd-days').textContent = String(days).padStart(3, '0');
+  document.getElementById('cd-hours').textContent = String(hours).padStart(2, '0');
+  document.getElementById('cd-mins').textContent = String(mins).padStart(2, '0');
+  document.getElementById('cd-secs').textContent = String(secs).padStart(2, '0');
 }
 
-const CORRECT_PASSWORD = "1234"; 
+setInterval(updateCountdown, 1000);
+updateCountdown();
+
+// ========================================================
+// 🔒 スタッフログイン処理
+// ========================================================
+const CORRECT_PASSWORD = "1234";
 
 function openLoginModal(e) {
   e.stopPropagation();
   const modal = document.getElementById('login-modal');
   const input = document.getElementById('pass-input');
   const errorMsg = document.getElementById('error-message');
-  
+
   input.value = "";
   errorMsg.style.display = "none";
   modal.classList.add('active');
-  
+
   setTimeout(() => input.focus(), 150);
 }
 
@@ -873,7 +974,7 @@ function closeLoginModal() {
 function checkPassword() {
   const userInput = document.getElementById('pass-input').value;
   const errorMsg = document.getElementById('error-message');
-  
+
   if (userInput === CORRECT_PASSWORD) {
     window.location.href = "scan.html";
   } else {
@@ -885,25 +986,6 @@ function checkPassword() {
 document.getElementById('pass-input').addEventListener('keypress', function(e) {
   if (e.key === 'Enter') checkPassword();
 });
-
-window.onload = () => {
-  initScrollAnimation();
-  
-  // 終了表示の固定
-  const displayContainer = document.getElementById('days-count');
-  if(displayContainer) {
-    displayContainer.innerHTML = `<span style="font-size:0.85em; color:#bbb;">イベントは終了しました</span>`;
-  }
-  // 右下の申込ボタンを非表示
-  if(shortcutBtn) {
-    shortcutBtn.style.display = "none";
-  }
-};
 </script>
-
-<footer class="site-footer">
-  © 2026 Sendai Yamasan Co., Ltd. All Rights Reserved.
-</footer>
-  
 </body>
 </html>
