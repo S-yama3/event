@@ -167,13 +167,39 @@
     flex-shrink: 0;
   }
 
-  .sort-status {
+  .sort-control-box {
     margin-left: auto;
-    font-size: 0.8rem;
-    color: #475569;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.82rem;
+    color: #334155;
     background: #f1f5f9;
     padding: 4px 10px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+  }
+
+  .sort-control-box label {
+    font-weight: bold;
+    color: #475569;
+    white-space: nowrap;
+  }
+
+  .sort-select {
+    padding: 4px 8px;
+    border: 1px solid #94a3b8;
     border-radius: 6px;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 0.82rem;
+    font-weight: bold;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .sort-select:focus {
+    outline: none;
+    border-color: #2563eb;
   }
 
   /* スマホ用 1 DAY 切替パネル（PCでは非表示） */
@@ -639,7 +665,6 @@
     }
 
     .hint-text,
-    .sort-status,
     #tooltip {
       display: none !important;
     }
@@ -672,6 +697,12 @@
     .filter-btn {
       padding: 5px 10px;
       font-size: 0.78rem;
+    }
+
+    .sort-control-box {
+      width: 100%;
+      margin-left: 0;
+      justify-content: space-between;
     }
 
     /* 1 DAY 切替バー */
@@ -908,7 +939,16 @@
       ＯＳ事業部
     </button>
 
-    <span class="sort-status" id="sortStatus">並び順: 登録順</span>
+    <div class="sort-control-box">
+      <label for="sortSelect">並び順:</label>
+      <select id="sortSelect" class="sort-select" onchange="onSortSelectChange(this.value)">
+        <option value="kana-asc" selected>50音順（昇順）</option>
+        <option value="kana-desc">50音順（降順）</option>
+        <option value="order-asc">登録順（昇順）</option>
+        <option value="order-desc">登録順（降順）</option>
+        <option value="date-custom" disabled style="display:none;">日付指定順</option>
+      </select>
+    </div>
   </div>
 </div>
 
@@ -930,7 +970,7 @@
   <table id="scheduleTable">
     <thead>
       <tr id="headerRow">
-        <th class="col-company" id="thCompany" title="タップで取引先名順に並び替え">取引先名 / 部署・区分</th>
+        <th class="col-company" id="thCompany" title="タップで50音順（昇順/降順）を切り替え">取引先名 / 部署・区分</th>
       </tr>
     </thead>
     <tbody id="scheduleBody">
@@ -1076,7 +1116,8 @@
   let latestFilteredList = [];
   let activeGenreFilter = 'ALL';
   let activeDeptFilter = 'ALL';
-  let sortState = { key: 'none', date: '', dir: 'asc' };
+  // 初期表示は50音順（昇順）
+  let sortState = { mode: 'kana-asc', date: '' };
   let mobileDayIndex = 0;
 
   function isMobileViewport() {
@@ -1115,7 +1156,8 @@
     const thCompany = document.getElementById('thCompany');
 
     thCompany.addEventListener('click', () => {
-      toggleSort('company', '');
+      const nextMode = (sortState.mode === 'kana-asc') ? 'kana-desc' : 'kana-asc';
+      setSortMode(nextMode, '');
     });
 
     TARGET_DATES.forEach(d => {
@@ -1126,7 +1168,7 @@
       if (d.type === 'holiday') th.classList.add('is-holiday');
       th.innerHTML = `${d.label}<span class="date-day">(${d.day})</span>`;
       th.title = `${d.label} の休暇有無で並び替え`;
-      th.addEventListener('click', () => toggleSort('date', d.date));
+      th.addEventListener('click', () => setSortMode('date-custom', d.date));
       headerRow.appendChild(th);
     });
   }
@@ -1174,14 +1216,30 @@
     }
   }
 
-  function toggleSort(key, dateStr) {
-    if (sortState.key === key && sortState.date === dateStr) {
-      sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
+  function onSortSelectChange(val) {
+    setSortMode(val, '');
+  }
+
+  function setSortMode(mode, dateStr) {
+    sortState.mode = mode;
+    sortState.date = dateStr || '';
+
+    const selectEl = document.getElementById('sortSelect');
+    const customOpt = selectEl.querySelector('option[value="date-custom"]');
+
+    if (mode === 'date-custom') {
+      const targetObj = TARGET_DATES.find(d => d.date === sortState.date);
+      const label = targetObj ? `${targetObj.label} 休暇順` : '日付指定順';
+      customOpt.textContent = label;
+      customOpt.hidden = false;
+      customOpt.disabled = false;
+      selectEl.value = 'date-custom';
     } else {
-      sortState.key = key;
-      sortState.date = dateStr;
-      sortState.dir = (key === 'date') ? 'desc' : 'asc';
+      customOpt.hidden = true;
+      customOpt.disabled = true;
+      selectEl.value = mode;
     }
+
     updateSortHeaderUI();
     applyFilterAndSort();
   }
@@ -1191,20 +1249,13 @@
       th.classList.remove('sort-asc', 'sort-desc');
     });
 
-    const statusEl = document.getElementById('sortStatus');
-
-    if (sortState.key === 'company') {
-      const th = document.getElementById('thCompany');
-      th.classList.add(sortState.dir === 'asc' ? 'sort-asc' : 'sort-desc');
-      statusEl.textContent = `並び順: 取引先名 (${sortState.dir === 'asc' ? '昇順' : '降順'})`;
-    } else if (sortState.key === 'date') {
+    if (sortState.mode === 'kana-asc') {
+      document.getElementById('thCompany').classList.add('sort-asc');
+    } else if (sortState.mode === 'kana-desc') {
+      document.getElementById('thCompany').classList.add('sort-desc');
+    } else if (sortState.mode === 'date-custom' && sortState.date) {
       const th = document.querySelector(`thead th[data-date="${sortState.date}"]`);
-      const targetObj = TARGET_DATES.find(d => d.date === sortState.date);
-      const label = targetObj ? targetObj.label : sortState.date;
-      if (th) th.classList.add(sortState.dir === 'asc' ? 'sort-asc' : 'sort-desc');
-      statusEl.textContent = `並び順: ${label} 休暇 (${sortState.dir === 'desc' ? '休暇中が上' : '営業中が上'})`;
-    } else {
-      statusEl.textContent = '並び順: 登録順';
+      if (th) th.classList.add('sort-desc');
     }
   }
 
@@ -1247,10 +1298,23 @@
     return Boolean(s && e && s <= targetDate && targetDate <= e);
   }
 
+  function getRegistrationOrder(item) {
+    if (typeof item.rowIndex === 'number' && !Number.isNaN(item.rowIndex)) {
+      return item.rowIndex;
+    }
+    return Number(item._rawIndex ?? 0);
+  }
+
+  function compareKana(a, b) {
+    const cmp = String(a.company || '').localeCompare(String(b.company || ''), 'ja', { sensitivity: 'base' });
+    if (cmp !== 0) return cmp;
+    return getRegistrationOrder(a) - getRegistrationOrder(b);
+  }
+
   function applyFilterAndSort() {
     const kw = document.getElementById('searchInput').value.toLowerCase().trim();
 
-    let list = allData.filter(item => {
+    const list = allData.filter(item => {
       const g = resolveGenre(item);
       const itemDept = normalizeDept(item.department);
 
@@ -1266,29 +1330,29 @@
 
       if (!kw) return true;
       return (
-        item.company.toLowerCase().includes(kw) ||
-        (item.category && item.category.toLowerCase().includes(kw)) ||
-        (item.note && item.note.toLowerCase().includes(kw)) ||
+        String(item.company || '').toLowerCase().includes(kw) ||
+        (item.category && String(item.category).toLowerCase().includes(kw)) ||
+        (item.note && String(item.note).toLowerCase().includes(kw)) ||
         g.label.toLowerCase().includes(kw) ||
         itemDept.toLowerCase().includes(kw)
       );
     });
 
-    if (sortState.key === 'company') {
-      list.sort((a, b) => {
-        const cmp = String(a.company).localeCompare(String(b.company), 'ja');
-        return sortState.dir === 'asc' ? cmp : -cmp;
-      });
-    } else if (sortState.key === 'date') {
+    if (sortState.mode === 'kana-asc') {
+      list.sort((a, b) => compareKana(a, b));
+    } else if (sortState.mode === 'kana-desc') {
+      list.sort((a, b) => -compareKana(a, b));
+    } else if (sortState.mode === 'order-asc') {
+      list.sort((a, b) => getRegistrationOrder(a) - getRegistrationOrder(b));
+    } else if (sortState.mode === 'order-desc') {
+      list.sort((a, b) => getRegistrationOrder(b) - getRegistrationOrder(a));
+    } else if (sortState.mode === 'date-custom' && sortState.date) {
       const targetDate = sortState.date;
       list.sort((a, b) => {
         const aOff = isOffOnDate(a, targetDate) ? 1 : 0;
         const bOff = isOffOnDate(b, targetDate) ? 1 : 0;
-
-        if (aOff !== bOff) {
-          return sortState.dir === 'desc' ? (bOff - aOff) : (aOff - bOff);
-        }
-        return String(a.company).localeCompare(String(b.company), 'ja');
+        if (aOff !== bOff) return bOff - aOff;
+        return compareKana(a, b);
       });
     }
 
@@ -1403,7 +1467,8 @@
           const targetIdx = allData.findIndex(d => d.rowIndex === payload.rowIndex);
           if (targetIdx >= 0) allData[targetIdx] = { ...allData[targetIdx], ...payload };
         } else {
-          allData.push({ ...payload, rowIndex: allData.length + 2 });
+          const maxOrder = allData.reduce((m, d) => Math.max(m, getRegistrationOrder(d)), 1);
+          allData.push({ ...payload, rowIndex: maxOrder + 1, _rawIndex: maxOrder + 1 });
         }
         applyFilterAndSort();
         closeModal();
@@ -1474,12 +1539,18 @@
     mobileList.innerHTML = '<div class="mobile-empty">データを取得しています...</div>';
 
     try {
+      let rawList = [];
       if (GAS_API_URL.includes('YOUR_SCRIPT_ID')) {
-        allData = getDemoData();
+        rawList = getDemoData();
       } else {
         const res = await fetch(GAS_API_URL);
-        allData = await res.json();
+        rawList = await res.json();
       }
+      allData = (Array.isArray(rawList) ? rawList : []).map((item, idx) => ({
+        ...item,
+        _rawIndex: idx + 1
+      }));
+      updateSortHeaderUI();
       applyFilterAndSort();
     } catch (err) {
       tbody.innerHTML = `<tr><td colspan="13" class="loading" style="color:red;">データの取得に失敗しました: ${err.message}</td></tr>`;
@@ -1599,7 +1670,6 @@
       return;
     }
 
-    // 1画面 1 DAY：対象日に休暇中のものを優先表示し、営業中のものも状態バッジ付きで表示
     const withStatus = dataList.map((item) => ({
       item,
       isOff: isOffOnDate(item, dayObj.date),
