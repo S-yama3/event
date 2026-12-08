@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>年末年始 取引先休暇スケジュール一覧 (12/25 - 1/5)</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <style>
   :root {
     --bg-color: #f4f6f9;
@@ -106,6 +107,7 @@
   .btn:active { transform: scale(0.98); }
   .btn-add { background: #16a34a; color: #fff; }
   .btn-reload { background: #0f172a; color: #fff; }
+  .btn-excel { background: #047857; color: #fff; }
 
   /* 絞り込みバー */
   .filter-bar {
@@ -681,8 +683,8 @@
 
     .controls .btn {
       flex: 1;
-      padding: 8px 10px;
-      font-size: 0.85rem;
+      padding: 8px 8px;
+      font-size: 0.82rem;
     }
 
     .filter-bar {
@@ -904,6 +906,7 @@
     <div class="controls">
       <input type="text" id="searchInput" class="search-box" placeholder="取引先名・区分・備考で検索...">
       <button class="btn btn-add" id="btnTopAdd" onclick="handleTopCreateClick()">＋ 新規登録</button>
+      <button class="btn btn-excel" onclick="exportToExcel()">📊 エクセル出力</button>
       <button class="btn btn-reload" onclick="fetchData()">最新データ更新</button>
     </div>
   </div>
@@ -1359,6 +1362,244 @@
     latestFilteredList = list;
     renderTable(list);
     renderMobileDayView(list);
+  }
+
+  /* ▼ エクセル出力処理（表示中の期間に合わせてセルを塗りつぶし） */
+  function exportToExcel() {
+    if (typeof XLSX === 'undefined') {
+      alert('エクセル出力ライブラリの読み込み中です。数秒後にもう一度お試しください。');
+      return;
+    }
+
+    if (!Array.isArray(latestFilteredList) || latestFilteredList.length === 0) {
+      alert('出力対象のデータがありません。');
+      return;
+    }
+
+    const totalCols = 5 + TARGET_DATES.length; // 取引先名, 部署, ジャンル/区分, 休暇期間, 備考 + 日付列
+
+    const thinBorder = {
+      top:    { style: 'thin', color: { rgb: 'CBD5E1' } },
+      bottom: { style: 'thin', color: { rgb: 'CBD5E1' } },
+      left:   { style: 'thin', color: { rgb: 'CBD5E1' } },
+      right:  { style: 'thin', color: { rgb: 'CBD5E1' } }
+    };
+
+    const headerBaseStyle = {
+      font: { name: 'Meiryo', sz: 10, bold: true, color: { rgb: 'FFFFFF' } },
+      fill: { patternType: 'solid', fgColor: { rgb: '1E293B' } },
+      alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+      border: thinBorder
+    };
+
+    const genreLabelMap = {
+      self: '自社関係',
+      maker: 'メーカー',
+      client: '取引先',
+      other: 'その他'
+    };
+
+    const activeGenreText = activeGenreFilter === 'ALL' ? 'すべて' : (genreLabelMap[activeGenreFilter] || activeGenreFilter);
+    const activeDeptText = activeDeptFilter === 'ALL' ? 'すべて' : activeDeptFilter;
+    const kwText = document.getElementById('searchInput').value.trim();
+    const sortText = document.getElementById('sortSelect').selectedOptions[0]?.textContent || '';
+
+    const now = new Date();
+    const pad2 = n => String(n).padStart(2, '0');
+    const exportedAt = `${now.getFullYear()}/${pad2(now.getMonth() + 1)}/${pad2(now.getDate())} ${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+
+    const rows = [];
+
+    // 1行目：タイトル
+    const titleRow = new Array(totalCols).fill({ v: '', t: 's' });
+    titleRow[0] = {
+      v: '年末年始 取引先休暇スケジュール一覧 (12/25 - 1/5)',
+      t: 's',
+      s: {
+        font: { name: 'Meiryo', sz: 13, bold: true, color: { rgb: '0F172A' } },
+        alignment: { horizontal: 'left', vertical: 'center' }
+      }
+    };
+    rows.push(titleRow);
+
+    // 2行目：出力条件サマリー
+    const condParts = [
+      `出力日時: ${exportedAt}`,
+      `件数: ${latestFilteredList.length}件`,
+      `ジャンル: ${activeGenreText}`,
+      `部署: ${activeDeptText}`,
+      `並び順: ${sortText}`
+    ];
+    if (kwText) condParts.push(`検索: "${kwText}"`);
+
+    const condRow = new Array(totalCols).fill({ v: '', t: 's' });
+    condRow[0] = {
+      v: condParts.join(' ／ '),
+      t: 's',
+      s: {
+        font: { name: 'Meiryo', sz: 9, color: { rgb: '475569' } },
+        alignment: { horizontal: 'left', vertical: 'center' }
+      }
+    };
+    rows.push(condRow);
+
+    // 3行目：空行
+    rows.push(new Array(totalCols).fill({ v: '', t: 's' }));
+
+    // 4行目：テーブルヘッダ
+    const headerRow = [
+      { v: '取引先名・スケジュール名称', t: 's', s: { ...headerBaseStyle, fill: { patternType: 'solid', fgColor: { rgb: '0F172A' } } } },
+      { v: '対象部署', t: 's', s: headerBaseStyle },
+      { v: 'ジャンル / 区分', t: 's', s: headerBaseStyle },
+      { v: '休暇期間', t: 's', s: headerBaseStyle },
+      { v: '備考・最終出荷日・緊急連絡先', t: 's', s: headerBaseStyle }
+    ];
+
+    TARGET_DATES.forEach(d => {
+      let bgRgb = '1E293B';
+      if (d.type === 'sat') bgRgb = '1D4ED8';
+      if (d.type === 'sun' || d.type === 'holiday') bgRgb = 'B91C1C';
+      headerRow.push({
+        v: `${d.label}\n(${d.day})`,
+        t: 's',
+        s: {
+          ...headerBaseStyle,
+          fill: { patternType: 'solid', fgColor: { rgb: bgRgb } }
+        }
+      });
+    });
+    rows.push(headerRow);
+
+    // 5行目以降：データ行
+    latestFilteredList.forEach(item => {
+      const genreObj = resolveGenre(item);
+      const deptLabel = normalizeDept(item.department);
+      const startNorm = normalizeDateStr(item.start);
+      const endNorm = normalizeDateStr(item.end);
+      const catText = item.category ? `${genreObj.label} / ${item.category}` : genreObj.label;
+      const periodText = (startNorm && endNorm) ? `${formatJpDate(startNorm)} 〜 ${formatJpDate(endNorm)}` : '';
+
+      const fillRgb = genreObj.color.replace('#', '').toUpperCase();
+      // 黄色(#EAB308)は黒文字、その他(青・緑・赤)は白文字で視認性確保
+      const offTextRgb = (genreObj.key === 'maker') ? '0F172A' : 'FFFFFF';
+
+      const dataRow = [
+        {
+          v: String(item.company || ''),
+          t: 's',
+          s: {
+            font: { name: 'Meiryo', sz: 10, bold: true, color: { rgb: '0F172A' } },
+            alignment: { horizontal: 'left', vertical: 'center', wrapText: true },
+            border: thinBorder
+          }
+        },
+        {
+          v: deptLabel,
+          t: 's',
+          s: {
+            font: { name: 'Meiryo', sz: 9, bold: true, color: { rgb: '1E293B' } },
+            alignment: { horizontal: 'center', vertical: 'center' },
+            border: thinBorder
+          }
+        },
+        {
+          v: catText,
+          t: 's',
+          s: {
+            font: { name: 'Meiryo', sz: 9, color: { rgb: '334155' } },
+            alignment: { horizontal: 'left', vertical: 'center', wrapText: true },
+            border: thinBorder
+          }
+        },
+        {
+          v: periodText,
+          t: 's',
+          s: {
+            font: { name: 'Meiryo', sz: 9, color: { rgb: '1E293B' } },
+            alignment: { horizontal: 'center', vertical: 'center' },
+            border: thinBorder
+          }
+        },
+        {
+          v: String(item.note || ''),
+          t: 's',
+          s: {
+            font: { name: 'Meiryo', sz: 9, color: { rgb: '334155' } },
+            alignment: { horizontal: 'left', vertical: 'center', wrapText: true },
+            border: thinBorder
+          }
+        }
+      ];
+
+      TARGET_DATES.forEach(d => {
+        const isOff = Boolean(startNorm && endNorm && startNorm <= d.date && d.date <= endNorm);
+        if (isOff) {
+          dataRow.push({
+            v: '休',
+            t: 's',
+            s: {
+              font: { name: 'Meiryo', sz: 10, bold: true, color: { rgb: offTextRgb } },
+              fill: { patternType: 'solid', fgColor: { rgb: fillRgb } },
+              alignment: { horizontal: 'center', vertical: 'center' },
+              border: thinBorder
+            }
+          });
+        } else {
+          let emptyBg = 'FFFFFF';
+          if (d.type === 'sat') emptyBg = 'EFF6FF';
+          if (d.type === 'sun' || d.type === 'holiday') emptyBg = 'FEF2F2';
+          dataRow.push({
+            v: '',
+            t: 's',
+            s: {
+              font: { name: 'Meiryo', sz: 9, color: { rgb: '64748B' } },
+              fill: { patternType: 'solid', fgColor: { rgb: emptyBg } },
+              alignment: { horizontal: 'center', vertical: 'center' },
+              border: thinBorder
+            }
+          });
+        }
+      });
+
+      rows.push(dataRow);
+    });
+
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+
+    // セル結合（タイトル行・条件行）
+    ws['!merges'] = [
+      { s: { r: 0, c: 0 }, e: { r: 0, c: totalCols - 1 } },
+      { s: { r: 1, c: 0 }, e: { r: 1, c: totalCols - 1 } }
+    ];
+
+    // 列幅設定
+    ws['!cols'] = [
+      { wch: 30 }, // 取引先名
+      { wch: 13 }, // 部署
+      { wch: 20 }, // ジャンル/区分
+      { wch: 20 }, // 休暇期間
+      { wch: 34 }, // 備考
+      ...TARGET_DATES.map(() => ({ wch: 7.5 }))
+    ];
+
+    // 行高さ設定
+    ws['!rows'] = rows.map((_, idx) => {
+      if (idx === 0) return { hpt: 26 };
+      if (idx === 1) return { hpt: 18 };
+      if (idx === 2) return { hpt: 8 };
+      if (idx === 3) return { hpt: 28 };
+      return { hpt: 26 };
+    });
+
+    // ヘッダまで固定ウィンドウ枠
+    ws['!freeze'] = { xSplit: 1, ySplit: 4 };
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, '休暇スケジュール');
+
+    const dateStamp = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}`;
+    const fileName = `年末年始取引先休暇スケジュール_${dateStamp}.xlsx`;
+    XLSX.writeFile(wb, fileName);
   }
 
   function verifyPasswordInput() {
