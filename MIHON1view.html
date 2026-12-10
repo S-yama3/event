@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>見本市実績集計ダッシュボード</title>
+<!-- Excel出力用ライブラリ (SheetJS) -->
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
 
 <style>
     body {
@@ -13,11 +15,43 @@
         color: #333;
     }
 
+    /* ヘッダーとダウンロードボタンの横並びレイアウト */
+    .header-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
     h2 {
         border-left: 5px solid #2c3e50;
         padding-left: 10px;
-        margin-bottom: 15px;
+        margin: 0;
         font-size: 18px;
+    }
+
+    .btn-excel {
+        background-color: #198754;
+        color: #fff;
+        border: none;
+        padding: 7px 14px;
+        border-radius: 4px;
+        font-size: 13px;
+        font-weight: bold;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .btn-excel:hover {
+        background-color: #157347;
+    }
+    .btn-excel:disabled {
+        background-color: #95c5ae;
+        cursor: not-allowed;
     }
 
     .table-container {
@@ -63,14 +97,20 @@
 
     /* ========================================
        スマホ表示用メディアクエリ (幅 768px 以下)
-       ================================-------- */
+       ======================================== */
     @media screen and (max-width: 768px) {
         body {
             margin: 5px;
         }
+        .header-bar {
+            margin-bottom: 10px;
+        }
         h2 {
             font-size: 16px;
-            margin-bottom: 10px;
+        }
+        .btn-excel {
+            padding: 5px 10px;
+            font-size: 12px;
         }
         table {
             font-size: 11px;
@@ -145,7 +185,7 @@
         max-height: 200px;
     }
 
-    button {
+    button.btn-reload {
         padding: 6px 14px;
         cursor: pointer;
         border: 1px solid #999;
@@ -153,13 +193,16 @@
         border-radius: 4px;
         font-size: 13px;
     }
-    button:hover { background: #eee; }
+    button.btn-reload:hover { background: #eee; }
 </style>
 </head>
 
 <body>
 
-<h2>見本市実績集計ダッシュボード</h2>
+<div class="header-bar">
+    <h2>見本市実績集計ダッシュボード</h2>
+    <button id="excelDownloadBtn" class="btn-excel" onclick="downloadExcel()" disabled>📊 Excelダウンロード</button>
+</div>
 
 <!-- 実績集計結果テーブル -->
 <div class="table-container">
@@ -190,7 +233,7 @@
     <div class="status-box">
         <div>GAS接続状態：<span id="status" class="waiting">接続準備中...</span></div>
         <p id="detail" style="margin: 5px 0 10px 0; font-size:12px;">データを確認しています。</p>
-        <button onclick="loadReport()">再接続</button>
+        <button class="btn-reload" onclick="loadReport()">再接続</button>
     </div>
 
     <h4 style="font-size:13px; margin:10px 0 5px 0;">通信ログ</h4>
@@ -209,6 +252,9 @@ const webAppUrl = "https://script.google.com/macros/s/AKfycby7MNM-OxQoX4lo-1MAkk
 let currentScript = null;
 let timeoutTimer = null;
 let requestId = 0;
+
+// Excel出力用の生データ保持配列
+let exportedRows = [];
 
 // ========================================
 // 表示データ構造
@@ -322,6 +368,7 @@ window.handleReportData = function(apiData) {
 
         const tbody = document.getElementById("tableBody");
         tbody.innerHTML = "";
+        exportedRows = []; // Excel出力用データをリセット
 
         const calcMap = {};
 
@@ -368,6 +415,17 @@ window.handleReportData = function(apiData) {
                 }
             }
 
+            // Excel出力用に元の正確な数値データを保存
+            exportedRows.push({
+                id: idText,
+                name: nameText,
+                target: target,
+                actual: actual,
+                achieveRate: target !== 0 ? Number(((actual / target) * 100).toFixed(2)) : null,
+                prevActual: prevActual,
+                prevRate: prevActual !== 0 ? Number(((actual / prevActual) * 100).toFixed(2)) : null
+            });
+
             const tr = document.createElement("tr");
             if (config.bg) tr.className = config.bg;
             if (config.type !== 'data') tr.classList.add("font-bold");
@@ -398,6 +456,7 @@ window.handleReportData = function(apiData) {
 
         writeLog("③ 集計表の作成完了");
         setStatus("接続成功・データ取得完了", "success", "データを正常に表示しました。");
+        document.getElementById("excelDownloadBtn").disabled = false; // ダウンロードボタンを有効化
         clearTimeout(timeoutTimer);
 
     } catch (error) {
@@ -407,9 +466,80 @@ window.handleReportData = function(apiData) {
     }
 };
 
+// ========================================
+// Excelダウンロード処理
+// ========================================
+function downloadExcel() {
+    if (!exportedRows || exportedRows.length === 0) {
+        alert("ダウンロードするデータがありません。");
+        return;
+    }
+
+    if (typeof XLSX === "undefined") {
+        alert("Excel出力ライブラリの読み込みに失敗しました。ネットワーク接続を確認してください。");
+        return;
+    }
+
+    // ヘッダー行とデータ行を2次元配列で作成
+    const sheetData = [
+        ["アカウントID", "氏名 / 区分", "目標", "実績", "達成率(%)", "前期実績", "前期比(%)"]
+    ];
+
+    exportedRows.forEach(row => {
+        sheetData.push([
+            row.id,
+            row.name,
+            row.target,
+            row.actual,
+            row.achieveRate !== null ? row.achieveRate : "-",
+            row.prevActual,
+            row.prevRate !== null ? row.prevRate : "-"
+        ]);
+    });
+
+    // ワークシートとワークブックの生成
+    const ws = XLSX.utils.aoa_to_sheet(sheetData);
+
+    // 列幅の調整
+    ws["!cols"] = [
+        { wch: 14 }, // アカウントID
+        { wch: 18 }, // 氏名 / 区分
+        { wch: 14 }, // 目標
+        { wch: 14 }, // 実績
+        { wch: 12 }, // 達成率
+        { wch: 14 }, // 前期実績
+        { wch: 12 }  // 前期比
+    ];
+
+    // 数値セルのカンマ区切り書式設定
+    for (let r = 1; r < sheetData.length; r++) {
+        [2, 3, 5].forEach(c => {
+            const cellRef = XLSX.utils.encode_cell({ r: r, c: c });
+            if (ws[cellRef] && typeof ws[cellRef].v === "number") {
+                ws[cellRef].z = "#,##0";
+            }
+        });
+    }
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "見本市実績集計");
+
+    // ファイル名用日付生成 (YYYYMMDD)
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const dd = String(now.getDate()).padStart(2, "0");
+    const fileName = `見本市実績集計_${yyyy}${mm}${dd}.xlsx`;
+
+    // ダウンロード実行
+    XLSX.writeFile(wb, fileName);
+    writeLog("Excelファイルを出力しました: " + fileName);
+}
+
 function showError() {
     document.getElementById("tableBody").innerHTML =
         '<tr><td colspan="7" style="color:red;text-align:center;">データの取得・集計に失敗しました。</td></tr>';
+    document.getElementById("excelDownloadBtn").disabled = true;
 }
 
 function loadReport() {
@@ -421,6 +551,7 @@ function loadReport() {
     requestId++;
     const thisRequest = requestId;
 
+    document.getElementById("excelDownloadBtn").disabled = true;
     document.getElementById("log").textContent = "";
     document.getElementById("rawData").textContent = "未受信";
     document.getElementById("tableBody").innerHTML =
