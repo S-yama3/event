@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>見本市集計ダッシュボード</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --d1-bg: #ecfdf5;
+      --d1-border: #a7f3d0;
+      --d1-accent: #059669;
+      --d2-bg: #eff6ff;
+      --d2-border: #bfdbfe;
+      --d2-accent: #2563eb;
+      --current-bg: #fef9c3;
+      --current-border: #eab308;
+      --rs-bg: #ffffcc;
+      --os-bg: #ddebf7;
+      --area-bg: #fce4d6;
+      --all-bg: #f8cecc;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+
+    /* ヘッダー */
+    .top-header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .title-area h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .title-area p {
+      margin: 2px 0 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 999px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+    }
+
+    .dot.error {
+      background: #ef4444;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid #d1d5db;
+      background: #fff;
+      color: var(--text);
+      text-decoration: none;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover {
+      background: #f3f4f6;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    /* 2カラムセクション（左右の高さを揃える） */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+      align-items: stretch;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .panel-full {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      min-width: 0;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .panel-sub {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .detail-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      background: #eff6ff;
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .detail-link:hover {
+      background: #dbeafe;
+    }
+
+    /* 来場状況：上部バナー + 1日目・2日目の2段構成 */
+    .now-body {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1 1 auto;
+      gap: 12px;
+    }
+
+    .current-slot-banner {
+      background: var(--current-bg);
+      border: 2px solid var(--current-border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .slot-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 1rem;
+      color: #1f2937;
+    }
+
+    .tag-now {
+      background: #eab308;
+      color: #422006;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .tag-fallback {
+      background: #fde68a;
+      color: #78350f;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .clock-text {
+      font-size: 0.82rem;
+      color: #4b5563;
+      font-weight: 600;
+    }
+
+    .now-days-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      flex: 1 1 auto;
+    }
+
+    .day-card {
+      border-radius: 10px;
+      padding: 12px 16px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .day-card.d1 {
+      background: var(--d1-bg);
+      border-color: var(--d1-border);
+    }
+
+    .day-card.d2 {
+      background: var(--d2-bg);
+      border-color: var(--d2-border);
+    }
+
+    .day-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 4px;
+    }
+
+    .day-card-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .day-card.d1 .day-card-title { color: var(--d1-accent); }
+    .day-card.d2 .day-card-title { color: var(--d2-accent); }
+
+    .day-total-num {
+      font-size: 1.5rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .day-breakdown {
+      font-size: 0.84rem;
+      color: #374151;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .mini-summary-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+    }
+
+    .mini-summary-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mini-summary-row strong {
+      color: var(--text);
+      font-size: 0.88rem;
+    }
+
+    /* テーブル共通 */
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      background: #fff;
+    }
+
+    th, td {
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      white-space: nowrap;
+    }
+
+    thead th {
+      background: #1f2937;
+      color: #fff;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    td.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    td.label-col {
+      font-weight: 700;
+    }
+
+    td.center {
+      text-align: center;
+    }
+
+    .code-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 600;
+      font-size: 0.8rem;
+    }
+
+    .day-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .day-pill.d1 {
+      background: var(--d1-bg);
+      color: var(--d1-accent);
+      border: 1px solid var(--d1-border);
+    }
+
+    .day-pill.d2 {
+      background: var(--d2-bg);
+      color: var(--d2-accent);
+      border: 1px solid var(--d2-border);
+    }
+
+    .time-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+    }
+
+    .time-badge.d1 {
+      background: var(--d1-bg);
+      color: var(--d1-accent);
+      border: 1px solid var(--d1-border);
+    }
+
+    .time-badge.d2 {
+      background: var(--d2-bg);
+      color: var(--d2-accent);
+      border: 1px solid var(--d2-border);
+    }
+
+    tr.row-rs td { background-color: var(--rs-bg); }
+    tr.row-os td { background-color: var(--os-bg); }
+    tr.row-area td { background-color: var(--area-bg); }
+    tr.row-all td { background-color: var(--all-bg); }
+
+    .panel-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      padding-top: 2px;
+    }
+
+    /* 診断・ログ領域 */
+    details {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    summary {
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+
+    .diag-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .diag-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fafafa;
+      min-width: 0;
+    }
+
+    .diag-card h3 {
+      margin: 0 0 8px;
+      font-size: 0.88rem;
+    }
+
+    .status-msg {
+      font-weight: 700;
+      font-size: 0.85rem;
+      margin-bottom: 8px;
+    }
+
+    .ok { color: #15803d; }
+    .err { color: #dc2626; }
+    .wait { color: #2563eb; }
+
+    .log-box {
+      background: #1e293b;
+      color: #f1f5f9;
+      padding: 8px 10px;
+      border-radius: 6px;
+      height: 110px;
+      overflow-y: auto;
+      font-size: 0.74rem;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      margin-bottom: 8px;
+    }
+
+    pre.json-box {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 8px 10px;
+      max-height: 150px;
+      overflow: auto;
+      font-size: 0.74rem;
+      margin: 0;
+    }
+
+    /* タブレット・スマホ表示対応 */
+    @media (max-width: 960px) {
+      .dashboard-grid,
+      .diag-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+      body {
+        padding: 10px;
+      }
+
+      .top-header {
+        padding: 14px;
+        margin-bottom: 12px;
+      }
+
+      .title-area h1 {
+        font-size: 1.1rem;
+      }
+
+      .header-controls {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .btn {
+        padding: 8px 12px;
+        font-size: 0.82rem;
+      }
+
+      .panel,
+      .panel-full {
+        padding: 14px;
+      }
+
+      .panel-head {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+
+      .detail-link {
+        justify-content: center;
+      }
+
+      .day-total-num {
+        font-size: 1.35rem;
+      }
+
+      table {
+        font-size: 0.78rem;
+      }
+
+      th, td {
+        padding: 6px 6px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .mini-summary-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="top-header">
+      <div class="title-area">
+        <h1>見本市リアルタイム集計ダッシュボード</h1>
+        <p>来場状況及び売上実績表示</p>
+      </div>
+      <div class="header-controls">
+        <div class="status-pill">
+          <span class="dot" id="globalDot"></span>
+          <span id="globalSyncText">同期待機中...</span>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="refreshAll()">今すぐ更新</button>
+      </div>
+    </header>
+
+    <main class="dashboard-grid">
+      <!-- 1. 来場状況（1日目・2日目を2段で表示） -->
+      <section class="panel" aria-label="来場状況（今）">
+        <div class="now-body">
+          <div>
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">来場状況</h2>
+                <p class="panel-sub">詳細は来場状況モニター明細へをクリック</p>
+              </div>
+              <a class="detail-link" href="https://www.s-yama3.com/MIHON1now.html" target="_blank" rel="noopener noreferrer">
+                来場状況モニター明細へ ↗
+              </a>
+            </div>
+
+            <div class="current-slot-banner" id="nowSlotBanner" style="margin-top: 12px;">
+              <div class="slot-badge">
+                <span id="nowSlotLabel">--:-- 時点</span>
+                <span class="tag-now" id="nowSlotTag">今</span>
+              </div>
+              <span class="clock-text" id="nowClockText">現在時刻: --:--</span>
+            </div>
+          </div>
+
+          <!-- 1日目・2日目の2段表示 -->
+          <div class="now-days-grid">
+            <div class="day-card d1">
+              <div class="day-card-top">
+                <span class="day-card-title" id="dashD1Title">1日目 累計</span>
+                <span class="day-total-num" id="dashD1Total">-人</span>
+              </div>
+              <div class="day-breakdown">
+                <span>主客: <strong id="dashD1Main">-</strong></span>
+                <span>随行: <strong id="dashD1Sub">-</strong></span>
+              </div>
+            </div>
+
+            <div class="day-card d2">
+              <div class="day-card-top">
+                <span class="day-card-title" id="dashD2Title">2日目 累計</span>
+                <span class="day-total-num" id="dashD2Total">-人</span>
+              </div>
+              <div class="day-breakdown">
+                <span>主客: <strong id="dashD2Main">-</strong></span>
+                <span>随行: <strong id="dashD2Sub">-</strong></span>
+                <span>連日: <strong id="dashD2Cont">-</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mini-summary-row">
+            <div class="mini-summary-item">
+              <span>登録顧客数</span>
+              <strong id="dashRegCount">-</strong>
+            </div>
+            <div class="mini-summary-item">
+              <span>1日目受付済</span>
+              <strong id="dashArr1">-</strong>
+            </div>
+            <div class="mini-summary-item">
+              <span>2日目受付済</span>
+              <strong id="dashArr2">-</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-footer">
+          <span id="nowSourceStatus">MIHON1now GAS: 接続待機中...</span>
+          <a href="https://www.s-yama3.com/MIHON1now.html" target="_blank" rel="noopener noreferrer">全時間帯・顧客明細を開く →</a>
+        </div>
+      </section>
+
+      <!-- 2. 売上実績（合計表・千円単位） -->
+      <section class="panel" aria-label="売上実績（合計表）">
+        <div>
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">売上実績（合計表・千円単位）</h2>
+              <p class="panel-sub">詳細は見本市実績集計明細へをクリック</p>
+            </div>
+            <a class="detail-link" href="https://www.s-yama3.com/MIHON1view.html" target="_blank" rel="noopener noreferrer">
+              見本市実績集計明細へ ↗
+            </a>
+          </div>
+
+          <div class="table-wrap" style="margin-top: 12px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>区分</th>
+                  <th>目標（千円）</th>
+                  <th>実績（千円）</th>
+                  <th>達成率</th>
+                  <th>前期実績（千円）</th>
+                  <th>前期比</th>
+                </tr>
+              </thead>
+              <tbody id="viewSummaryTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel-footer">
+          <span id="viewSourceStatus">MIHON1view GAS: 接続待機中...</span>
+          <a href="https://www.s-yama3.com/MIHON1view.html" target="_blank" rel="noopener noreferrer">担当者別・拠点別明細を開く →</a>
+        </div>
+      </section>
+    </main>
+
+    <!-- 追加：当日の最新来場 5件 -->
+    <section class="panel-full" aria-label="当日の最新来場5件">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">当日の最新来場（最新5件）</h2>
+          <p class="panel-sub" id="latestArrivalsSub">受付時間が新しい順に最大5件を表示</p>
+        </div>
+        <a class="detail-link" href="https://www.s-yama3.com/MIHON1now.html" target="_blank" rel="noopener noreferrer">
+          来場状況モニター明細へ ↗
+        </a>
+      </div>
+
+      <div class="table-wrap" style="margin-top: 12px;">
+        <table>
+          <thead>
+            <tr>
+              <th>受付時間</th>
+              <th>区分</th>
+              <th>顧客CD</th>
+              <th>顧客名</th>
+              <th>人数内訳</th>
+            </tr>
+          </thead>
+          <tbody id="latestArrivalsBody">
+            <tr>
+              <td colspan="5" class="center">データを読み込み中...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 接続テスト・通信ログ・受信JSON確認 -->
+    <details>
+      <summary>⚙️ GAS接続テスト・通信ログ・受信データ確認（MIHON1now / MIHON1view）</summary>
+      <div class="diag-grid">
+        <div class="diag-card">
+          <h3>来場状況（MIHON1now）通信状態</h3>
+          <div class="status-msg wait" id="nowDiagStatus">接続待機中...</div>
+          <div class="log-box" id="nowDiagLog"></div>
+          <pre class="json-box" id="nowDiagJson">未受信</pre>
+        </div>
+        <div class="diag-card">
+          <h3>売上実績（MIHON1view）通信状態</h3>
+          <div class="status-msg wait" id="viewDiagStatus">接続待機中...</div>
+          <div class="log-box" id="viewDiagLog"></div>
+          <pre class="json-box" id="viewDiagJson">未受信</pre>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <script>
+    // =========================================================================
+    // エンドポイント＆更新設定
+    // =========================================================================
+    const NOW_GAS_API_URL = "https://script.google.com/macros/s/AKfycbw_IA-ESGaOGOmKSHjuJg4LNf7H8naUi7QIjlknqKyndSjWS7iC-30UzRyK7dsG00KD/exec";
+    const VIEW_GAS_API_URL = "https://script.google.com/macros/s/AKfycby7MNM-OxQoX4lo-1MAkksIl8vUJ2lKJJhQRpwptY1p30048spAeYjgl5EPI3FVEGCD/exec";
+    const REFRESH_INTERVAL_MS = 5000;
+    const CHECKPOINT_HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
+
+    // MIHON1view 集計行定義
+    const VIEW_ROWS_CONFIG = [
+      { type: "data", id: "ecl00750", name: "安倍 秀幸" },
+      { type: "data", id: "ecl02695", name: "武藤 茉奈美" },
+      { type: "data", id: "ecl03317", name: "伊藤 彩香" },
+      { type: "data", id: "ecl04354", name: "文 赤井沢 ２" },
+      { type: "data", id: "ecl07853", name: "仙台文紙 ２" },
+      { type: "sum",  name: "店舗小計", targets: ["ecl00750", "ecl02695", "ecl03317", "ecl04354", "ecl07853"] },
+
+      { type: "data", id: "ecl04350", name: "佐川 規人" },
+      { type: "data", id: "ecl02088", name: "中川 雅之" },
+      { type: "data", id: "ecl00747", name: "郡山 敏明" },
+      { type: "data", id: "ecl04351", name: "黒澤 健" },
+      { type: "data", id: "ecl04352", name: "相模 史信" },
+      { type: "data", id: "ecl04621", name: "文 赤井沢" },
+      { type: "data", id: "ecl07851", name: "仙台文紙" },
+      { type: "sum",  name: "納品小計", idKey: "nouhin_sub", targets: ["ecl04350", "ecl02088", "ecl00747", "ecl04351", "ecl04352", "ecl04621", "ecl07851"] },
+      { type: "sumKeys", name: "ＲＳ仙台小計", idKey: "rs_sendai", targetKeys: ["nouhin_sub", "店舗小計"] },
+
+      { type: "data", id: "ecl02239", name: "浅野 勝寿" },
+      { type: "data", id: "ecl02439", name: "内野 正太郎" },
+      { type: "data", id: "ecl02777", name: "中島 祐太" },
+      { type: "data", id: "ecl04622", name: "事 赤井沢" },
+      { type: "data", id: "ecl07821", name: "仙台事務機" },
+      { type: "sum",  name: "ＯＳ仙台小計", idKey: "os_sendai", targets: ["ecl02239", "ecl02439", "ecl02777", "ecl04622", "ecl07821"] },
+
+      { type: "sumKeys", name: "仙台小計", idKey: "sendai_total", targetKeys: ["os_sendai", "rs_sendai"] },
+
+      { type: "data", id: "ecl00749", name: "高橋 伸一" },
+      { type: "data", id: "ecl00779", name: "河村 康成" },
+      { type: "data", id: "ecl01160", name: "橋本 勉" },
+      { type: "data", id: "ecl02644", name: "猪狩 翔太" },
+      { type: "data", id: "ecl04625", name: "文 シーエス" },
+      { type: "data", id: "ecl07861", name: "郡山文紙" },
+      { type: "sum",  name: "ＲＳ郡山小計", idKey: "rs_koriyama", targets: ["ecl00749", "ecl00779", "ecl01160", "ecl02644", "ecl04625", "ecl07861"] },
+
+      { type: "data", id: "ecl00807", name: "樽川 昌幸" },
+      { type: "data", id: "ecl04627", name: "事 シーエス" },
+      { type: "data", id: "ecl04649", name: "いわき他" },
+      { type: "data", id: "ecl07841", name: "郡山事務機" },
+      { type: "sum",  name: "ＯＳ郡山小計", idKey: "os_koriyama", targets: ["ecl00807", "ecl04627", "ecl04649", "ecl07841"] },
+
+      { type: "sumKeys", name: "郡山小計", idKey: "koriyama_total", targetKeys: ["os_koriyama", "rs_koriyama"] },
+
+      { type: "data", id: "ecl00814", name: "高橋 伸" },
+      { type: "data", id: "ecl02446", name: "菅原 修二" },
+      { type: "sum",  name: "ＯＳ岩手小計", idKey: "os_iwate", targets: ["ecl00814", "ecl02446"] },
+
+      { type: "sumKeys", name: "ＲＳ小計", idKey: "rs_total", targetKeys: ["rs_koriyama", "rs_sendai"] },
+      { type: "sumKeys", name: "ＯＳ小計", idKey: "os_total", targetKeys: ["os_sendai", "os_koriyama", "os_iwate"] },
+      { type: "sumKeys", name: "全社合計", idKey: "all_total", targetKeys: ["rs_total", "os_total"] }
+    ];
+
+    // 合計表の表示順定義
+    const ORDERED_SUMMARY_KEYS = [
+      { key: "rs_sendai",      label: "ＲＳ仙台小計", rowClass: "row-rs" },
+      { key: "os_sendai",      label: "ＯＳ仙台小計", rowClass: "row-os" },
+      { key: "sendai_total",   label: "仙台小計",     rowClass: "row-area" },
+      { key: "rs_koriyama",    label: "ＲＳ郡山小計", rowClass: "row-rs" },
+      { key: "os_koriyama",    label: "ＯＳ郡山小計", rowClass: "row-os" },
+      { key: "koriyama_total", label: "郡山小計",     rowClass: "row-area" },
+      { key: "os_iwate",       label: "ＯＳ岩手小計", rowClass: "row-os" },
+      { key: "rs_total",       label: "ＲＳ小計",     rowClass: "row-rs" },
+      { key: "os_total",       label: "ＯＳ小計",     rowClass: "row-os" },
+      { key: "all_total",      label: "全社合計",     rowClass: "row-all" }
+    ];
+
+    let nowState = {
+      rows: [],
+      headers: { date1: "", date2: "" },
+      updatedAt: "",
+      ok: false
+    };
+
+    let viewState = {
+      summaryMap: {},
+      updatedAt: "",
+      ok: false
+    };
+
+    let isFetchingNow = false;
+    let viewScriptEl = null;
+    let viewTimeoutId = null;
+    let viewReqSeq = 0;
+
+    function writeLog(targetId, msg) {
+      const el = document.getElementById(targetId);
+      if (!el) return;
+      const t = new Date().toLocaleTimeString("ja-JP");
+      el.textContent += `[${t}] ${msg}\n`;
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function setDiagStatus(id, cls, text) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.className = `status-msg ${cls}`;
+      el.textContent = text;
+    }
+
+    function updateGlobalSyncBadge() {
+      const dot = document.getElementById("globalDot");
+      const text = document.getElementById("globalSyncText");
+      const hasError = (!nowState.ok && nowState.updatedAt) || (!viewState.ok && viewState.updatedAt);
+      dot.classList.toggle("error", Boolean(hasError));
+      const stamp = nowState.updatedAt || viewState.updatedAt || new Date().toLocaleTimeString("ja-JP");
+      text.textContent = `最終同期: ${stamp}`;
+    }
+
+    function formatDayHeading(prefix, rawDate, suffix) {
+      return rawDate ? `${prefix}（${rawDate}）${suffix}` : `${prefix}${suffix}`;
+    }
+
+    function parseTimeToMinutes(t) {
+      if (!t || typeof t !== "string" || !t.includes(":")) return null;
+      const [hStr, mStr] = t.split(":");
+      const h = Number(hStr);
+      const m = Number(mStr);
+      if (Number.isNaN(h) || Number.isNaN(m)) return null;
+      return h * 60 + m;
+    }
+
+    function toNum(v) {
+      const n = Number(v);
+      return Number.isNaN(n) ? 0 : n;
+    }
+
+    function getTimeSlotStatus(hour, nowMinutes) {
+      const limitMinutes = hour * 60;
+      const startMinutes = (hour - 1) * 60;
+      if (nowMinutes > limitMinutes) return "past";
+      if (nowMinutes > startMinutes && nowMinutes <= limitMinutes) return "current";
+      return "future";
+    }
+
+    function buildHourlySummaryData(rows) {
+      const now = new Date();
+      const nowMinutes = now.getHours() * 60 + now.getMinutes();
+
+      return CHECKPOINT_HOURS.map(hour => {
+        const limitMinutes = hour * 60;
+        const slotStatus = getTimeSlotStatus(hour, nowMinutes);
+
+        let d1MainSum = 0;
+        let d1SubSum = 0;
+        let d2MainSum = 0;
+        let d2SubSum = 0;
+        let d2ContSum = 0;
+
+        rows.forEach(r => {
+          const d1Mins = parseTimeToMinutes(r.d1Time);
+          if (d1Mins !== null && d1Mins <= limitMinutes) {
+            d1MainSum += toNum(r.d1Main);
+            d1SubSum += toNum(r.d1Sub);
+          }
+
+          const d2Mins = parseTimeToMinutes(r.d2Time);
+          if (d2Mins !== null && d2Mins <= limitMinutes) {
+            d2MainSum += toNum(r.d2Main);
+            d2SubSum += toNum(r.d2Sub);
+            d2ContSum += toNum(r.d2Cont);
+          }
+        });
+
+        return {
+          hour,
+          labelHour: `${String(hour).padStart(2, "0")}:00 時点`,
+          slotStatus,
+          d1MainSum,
+          d1SubSum,
+          d1Total: d1MainSum + d1SubSum,
+          d2MainSum,
+          d2SubSum,
+          d2ContSum,
+          d2Total: d2MainSum + d2SubSum + d2ContSum
+        };
+      });
+    }
+
+    function extractCurrentYellowSlot(hourlyRows) {
+      if (!Array.isArray(hourlyRows) || hourlyRows.length === 0) return null;
+      const currentItem = hourlyRows.find(item => item.slotStatus === "current");
+      if (currentItem) {
+        return { item: currentItem, mode: "current" };
+      }
+      const pastItems = hourlyRows.filter(item => item.slotStatus === "past");
+      if (pastItems.length > 0) {
+        return { item: pastItems[pastItems.length - 1], mode: "latest_past" };
+      }
+      return { item: hourlyRows[0], mode: "first" };
+    }
+
+    function getTodayYmd() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}${m}${d}`;
+    }
+
+    function normalizeDateDigits(raw) {
+      return String(raw || "").replace(/[^0-9]/g, "");
+    }
+
+    function extractLatestFiveArrivals(rows, headers) {
+      const todayYmd = getTodayYmd();
+      const d1Digits = normalizeDateDigits(headers && headers.date1);
+      const d2Digits = normalizeDateDigits(headers && headers.date2);
+
+      let targetDay = null;
+      if (d2Digits === todayYmd) targetDay = "d2";
+      else if (d1Digits === todayYmd) targetDay = "d1";
+
+      const events = [];
+
+      rows.forEach((r, rowIndex) => {
+        if ((!targetDay || targetDay === "d1") && r.d1Time) {
+          const mins = parseTimeToMinutes(r.d1Time);
+          if (mins !== null) {
+            events.push({
+              dayKey: "d1",
+              dayLabel: headers && headers.date1 ? `1日目（${headers.date1}）` : "1日目",
+              timeStr: String(r.d1Time),
+              mins,
+              rowIndex,
+              code: r.code || "",
+              name: r.name || "",
+              detail: `主客: ${toNum(r.d1Main)} / 随行: ${toNum(r.d1Sub)}`
+            });
+          }
+        }
+
+        if ((!targetDay || targetDay === "d2") && r.d2Time) {
+          const mins = parseTimeToMinutes(r.d2Time);
+          if (mins !== null) {
+            events.push({
+              dayKey: "d2",
+              dayLabel: headers && headers.date2 ? `2日目（${headers.date2}）` : "2日目",
+              timeStr: String(r.d2Time),
+              mins,
+              rowIndex,
+              code: r.code || "",
+              name: r.name || "",
+              detail: `主客: ${toNum(r.d2Main)} / 随行: ${toNum(r.d2Sub)} / 連日: ${toNum(r.d2Cont)}`
+            });
+          }
+        }
+      });
+
+      events.sort((a, b) => {
+        if (b.mins !== a.mins) return b.mins - a.mins;
+        if (b.timeStr !== a.timeStr) return b.timeStr.localeCompare(a.timeStr, "ja");
+        return b.rowIndex - a.rowIndex;
+      });
+
+      return {
+        items: events.slice(0, 5),
+        matchedToday: Boolean(targetDay),
+        todayYmd
+      };
+    }
+
+    function renderLatestArrivals() {
+      const tbody = document.getElementById("latestArrivalsBody");
+      const subEl = document.getElementById("latestArrivalsSub");
+      const { items, matchedToday, todayYmd } = extractLatestFiveArrivals(nowState.rows, nowState.headers);
+
+      if (matchedToday) {
+        subEl.textContent = `本日（${todayYmd}）の受付時間が新しい順に最大5件を表示`;
+      } else {
+        subEl.textContent = `受付時間が新しい順に最大5件を表示（本日日付 ${todayYmd} 一致なしのため全受付対象）`;
+      }
+
+      if (!items.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="center">本日の来場レコードはまだありません。</td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = items.map(ev => `
+        <tr>
+          <td class="center"><span class="time-badge ${ev.dayKey}">${ev.timeStr}</span></td>
+          <td class="center"><span class="day-pill ${ev.dayKey}">${ev.dayLabel}</span></td>
+          <td class="center"><span class="code-text">${ev.code}</span></td>
+          <td class="label-col">${ev.name}</td>
+          <td>${ev.detail}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderNowDashboard() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      document.getElementById("nowClockText").textContent = `現在時刻: ${hh}:${mm}`;
+
+      document.getElementById("dashD1Title").textContent = formatDayHeading("1日目", nowState.headers.date1, " 累計");
+      document.getElementById("dashD2Title").textContent = formatDayHeading("2日目", nowState.headers.date2, " 累計");
+
+      const d1Arrived = nowState.rows.filter(r => Boolean(r.d1Time)).length;
+      const d2Arrived = nowState.rows.filter(r => Boolean(r.d2Time)).length;
+      document.getElementById("dashRegCount").textContent = `${nowState.rows.length}社`;
+      document.getElementById("dashArr1").textContent = `${d1Arrived}社`;
+      document.getElementById("dashArr2").textContent = `${d2Arrived}社`;
+
+      const hourlyRows = buildHourlySummaryData(nowState.rows);
+      const picked = extractCurrentYellowSlot(hourlyRows);
+      const banner = document.getElementById("nowSlotBanner");
+      const labelEl = document.getElementById("nowSlotLabel");
+      const tagEl = document.getElementById("nowSlotTag");
+
+      if (!picked) {
+        labelEl.textContent = "--:-- 時点";
+        tagEl.textContent = "未取得";
+        return;
+      }
+
+      const { item, mode } = picked;
+      labelEl.textContent = item.labelHour;
+
+      if (mode === "current") {
+        tagEl.className = "tag-now";
+        tagEl.textContent = "今";
+        banner.style.backgroundColor = "var(--current-bg)";
+        banner.style.borderColor = "var(--current-border)";
+      } else if (mode === "latest_past") {
+        tagEl.className = "tag-fallback";
+        tagEl.textContent = "直近超過";
+        banner.style.backgroundColor = "#fefce8";
+        banner.style.borderColor = "#facc15";
+      } else {
+        tagEl.className = "tag-fallback";
+        tagEl.textContent = "開始前（先頭）";
+        banner.style.backgroundColor = "#fefce8";
+        banner.style.borderColor = "#facc15";
+      }
+
+      document.getElementById("dashD1Total").textContent = `${item.d1Total}人`;
+      document.getElementById("dashD1Main").textContent = `${item.d1MainSum}人`;
+      document.getElementById("dashD1Sub").textContent = `${item.d1SubSum}人`;
+
+      document.getElementById("dashD2Total").textContent = `${item.d2Total}人`;
+      document.getElementById("dashD2Main").textContent = `${item.d2MainSum}人`;
+      document.getElementById("dashD2Sub").textContent = `${item.d2SubSum}人`;
+      document.getElementById("dashD2Cont").textContent = `${item.d2ContSum}人`;
+
+      renderLatestArrivals();
+    }
+
+    async function fetchNowData() {
+      if (isFetchingNow) return;
+      isFetchingNow = true;
+      setDiagStatus("nowDiagStatus", "wait", "MIHON1now GASへ接続中...");
+      writeLog("nowDiagLog", "GETリクエスト開始");
+
+      try {
+        const res = await fetch(NOW_GAS_API_URL, { method: "GET", cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        if (json.status !== "ok") throw new Error(json.message || "取得ステータスエラー");
+
+        nowState.headers = {
+          date1: (json.headers && json.headers.date1) || "",
+          date2: (json.headers && json.headers.date2) || ""
+        };
+        nowState.rows = Array.isArray(json.rows) ? json.rows : [];
+        nowState.updatedAt = json.updatedAt || new Date().toLocaleTimeString("ja-JP");
+        nowState.ok = true;
+
+        document.getElementById("nowSourceStatus").textContent = `MIHON1now GAS: 同期済 (${nowState.updatedAt})`;
+        document.getElementById("nowDiagJson").textContent = JSON.stringify(json, null, 2);
+        setDiagStatus("nowDiagStatus", "ok", `同期成功 (${nowState.updatedAt})`);
+        writeLog("nowDiagLog", `受信成功: ${nowState.rows.length}件`);
+        renderNowDashboard();
+      } catch (err) {
+        nowState.ok = false;
+        nowState.updatedAt = new Date().toLocaleTimeString("ja-JP");
+        document.getElementById("nowSourceStatus").textContent = `MIHON1now GAS: 通信エラー (${err.message})`;
+        setDiagStatus("nowDiagStatus", "err", `通信エラー: ${err.message}`);
+        writeLog("nowDiagLog", `エラー: ${err.message}`);
+        renderNowDashboard();
+      } finally {
+        isFetchingNow = false;
+        updateGlobalSyncBadge();
+      }
+    }
+
+    function toThousand(val) {
+      if (val === null || val === undefined || Number.isNaN(Number(val))) return null;
+      return Math.round(Number(val) / 1000);
+    }
+
+    function formatThousandNum(val) {
+      const kVal = toThousand(val);
+      if (kVal === null) return "-";
+      return kVal.toLocaleString("ja-JP");
+    }
+
+    function calcRate(actual, base) {
+      if (!base || base === 0 || actual === null || actual === undefined) return "-";
+      return `${((Number(actual) / Number(base)) * 100).toFixed(2)}%`;
+    }
+
+    function renderViewSummaryTable() {
+      const tbody = document.getElementById("viewSummaryTableBody");
+      tbody.innerHTML = ORDERED_SUMMARY_KEYS.map(item => {
+        const d = viewState.summaryMap[item.key] || { target: 0, actual: 0, prevActual: 0 };
+        return `
+          <tr class="${item.rowClass}">
+            <td class="label-col">${item.label}</td>
+            <td class="num">${formatThousandNum(d.target)}</td>
+            <td class="num">${formatThousandNum(d.actual)}</td>
+            <td class="num">${calcRate(d.actual, d.target)}</td>
+            <td class="num">${formatThousandNum(d.prevActual)}</td>
+            <td class="num">${calcRate(d.actual, d.prevActual)}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    window.handleReportData = function(apiData) {
+      clearTimeout(viewTimeoutId);
+      try {
+        if (!apiData || typeof apiData !== "object") {
+          throw new Error("受信データがJSONオブジェクトではありません");
+        }
+
+        const calcMap = {};
+        Object.keys(apiData).forEach(id => {
+          const item = apiData[id] || {};
+          calcMap[id] = {
+            target: Number(item.target) || 0,
+            actual: Number(item.actual) || 0,
+            prevActual: Number(item.prevActual) || 0
+          };
+        });
+
+        VIEW_ROWS_CONFIG.forEach(cfg => {
+          let target = 0;
+          let actual = 0;
+          let prevActual = 0;
+
+          if (cfg.type === "data") {
+            const d = calcMap[cfg.id] || { target: 0, actual: 0, prevActual: 0 };
+            target = d.target;
+            actual = d.actual;
+            prevActual = d.prevActual;
+          } else if (cfg.type === "sum") {
+            cfg.targets.forEach(tid => {
+              const d = calcMap[tid] || { target: 0, actual: 0, prevActual: 0 };
+              target += d.target;
+              actual += d.actual;
+              prevActual += d.prevActual;
+            });
+            const key = cfg.idKey || cfg.name;
+            calcMap[key] = { target, actual, prevActual };
+          } else if (cfg.type === "sumKeys") {
+            cfg.targetKeys.forEach(tKey => {
+              const d = calcMap[tKey] || { target: 0, actual: 0, prevActual: 0 };
+              target += d.target;
+              actual += d.actual;
+              prevActual += d.prevActual;
+            });
+            if (cfg.idKey) {
+              calcMap[cfg.idKey] = { target, actual, prevActual };
+            }
+          }
+        });
+
+        viewState.summaryMap = calcMap;
+        viewState.updatedAt = new Date().toLocaleTimeString("ja-JP");
+        viewState.ok = true;
+
+        document.getElementById("viewSourceStatus").textContent = `MIHON1view GAS: 同期済 (${viewState.updatedAt})`;
+        document.getElementById("viewDiagJson").textContent = JSON.stringify(apiData, null, 2);
+        setDiagStatus("viewDiagStatus", "ok", `同期成功 (${viewState.updatedAt})`);
+        writeLog("viewDiagLog", "JSONP受信・合計表集計完了");
+        renderViewSummaryTable();
+      } catch (err) {
+        viewState.ok = false;
+        viewState.updatedAt = new Date().toLocaleTimeString("ja-JP");
+        document.getElementById("viewSourceStatus").textContent = `MIHON1view GAS: 処理エラー (${err.message})`;
+        setDiagStatus("viewDiagStatus", "err", `処理エラー: ${err.message}`);
+        writeLog("viewDiagLog", `エラー: ${err.message}`);
+      } finally {
+        updateGlobalSyncBadge();
+      }
+    };
+
+    function fetchViewData() {
+      clearTimeout(viewTimeoutId);
+      if (viewScriptEl) {
+        viewScriptEl.remove();
+        viewScriptEl = null;
+      }
+      viewReqSeq++;
+      const seq = viewReqSeq;
+
+      setDiagStatus("viewDiagStatus", "wait", "MIHON1view GASへ接続中...");
+      writeLog("viewDiagLog", "JSONPリクエスト開始");
+
+      const script = document.createElement("script");
+      viewScriptEl = script;
+      script.async = true;
+      script.src = `${VIEW_GAS_API_URL}?callback=handleReportData&t=${Date.now()}`;
+
+      script.onerror = function() {
+        if (seq !== viewReqSeq) return;
+        clearTimeout(viewTimeoutId);
+        viewState.ok = false;
+        viewState.updatedAt = new Date().toLocaleTimeString("ja-JP");
+        document.getElementById("viewSourceStatus").textContent = "MIHON1view GAS: 通信エラー";
+        setDiagStatus("viewDiagStatus", "err", "GASからスクリプトを読み込めませんでした。");
+        writeLog("viewDiagLog", "通信エラー (script.onerror)");
+        updateGlobalSyncBadge();
+      };
+
+      document.body.appendChild(script);
+
+      viewTimeoutId = setTimeout(function() {
+        if (seq !== viewReqSeq) return;
+        viewState.ok = false;
+        viewState.updatedAt = new Date().toLocaleTimeString("ja-JP");
+        document.getElementById("viewSourceStatus").textContent = "MIHON1view GAS: タイムアウト";
+        setDiagStatus("viewDiagStatus", "err", "15秒以内に応答がありませんでした。");
+        writeLog("viewDiagLog", "タイムアウト");
+        updateGlobalSyncBadge();
+      }, 15000);
+    }
+
+    function refreshAll() {
+      fetchNowData();
+      fetchViewData();
+    }
+
+    window.addEventListener("DOMContentLoaded", function() {
+      renderNowDashboard();
+      renderViewSummaryTable();
+      refreshAll();
+      setInterval(refreshAll, REFRESH_INTERVAL_MS);
+      setInterval(renderNowDashboard, 1000);
+    });
+  </script>
+</body>
+</html>
