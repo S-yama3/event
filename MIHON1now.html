@@ -98,6 +98,25 @@
       background: #ef4444;
     }
 
+    .edit-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #2563eb;
+      color: #ffffff;
+      border: 1px solid #1d4ed8;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .edit-btn:hover {
+      background: #1d4ed8;
+    }
+
     .excel-btn {
       display: inline-flex;
       align-items: center;
@@ -117,7 +136,8 @@
       background: #166534;
     }
 
-    .excel-btn:disabled {
+    .excel-btn:disabled,
+    .edit-btn:disabled {
       opacity: 0.6;
       cursor: wait;
     }
@@ -417,29 +437,80 @@
       margin-top: 4px;
     }
 
-    /* 最下部：1時間ごとの列別累計 */
+    /* 最下部：1時間ごとの列別累計（折りたたみ対応） */
     .hourly-section {
       margin-top: 16px;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 16px 20px;
+      padding: 14px 20px;
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
     }
 
-    .hourly-header {
+    .hourly-toggle-btn {
+      width: 100%;
+      background: transparent;
+      border: none;
+      padding: 2px 0;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
-      align-items: baseline;
+      align-items: center;
       gap: 8px;
-      margin-bottom: 10px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--text);
     }
 
-    .hourly-header h2 {
+    .hourly-toggle-btn:hover h2 {
+      color: var(--primary);
+    }
+
+    .hourly-title-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hourly-toggle-btn h2 {
       margin: 0;
       font-size: 1.05rem;
       font-weight: 700;
+      transition: color 0.15s ease;
+    }
+
+    .collapse-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+    }
+
+    .chevron {
+      display: inline-block;
+      transition: transform 0.2s ease;
+      font-size: 0.75rem;
+    }
+
+    .hourly-section:not(.collapsed) .chevron {
+      transform: rotate(180deg);
+    }
+
+    .hourly-body-panel {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .hourly-section:not(.collapsed) .hourly-body-panel {
+      display: block;
     }
 
     .legend-bar {
@@ -571,6 +642,290 @@
       border: 1px solid #bfdbfe;
     }
 
+    /* ===== Excel風 明細編集モーダル／ページ ===== */
+    .editor-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 1000;
+    }
+
+    .editor-backdrop.open {
+      display: flex;
+    }
+
+    .editor-modal {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 1280px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+    }
+
+    .editor-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 18px;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .editor-title-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .editor-title-group h2 {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .editor-badge {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .editor-badge.dirty {
+      background: #fef08a;
+      color: #854d0e;
+    }
+
+    .editor-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .editor-search {
+      padding: 6px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      min-width: 200px;
+    }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: #1f2937;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      padding: 7px 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      background: #f1f5f9;
+    }
+
+    .btn-add-row {
+      background: #0284c7;
+      color: #ffffff;
+      border: 1px solid #0369a1;
+      border-radius: 7px;
+      padding: 7px 12px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-add-row:hover {
+      background: #0369a1;
+    }
+
+    .btn-save {
+      background: #15803d;
+      color: #ffffff;
+      border: 1px solid #166534;
+      border-radius: 7px;
+      padding: 7px 14px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-save:hover {
+      background: #166534;
+    }
+
+    .btn-close {
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      padding: 7px 12px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-close:hover {
+      background: #e2e8f0;
+    }
+
+    .excel-grid-wrap {
+      flex: 1 1 auto;
+      overflow: auto;
+      background: #e2e8f0;
+      padding: 12px;
+    }
+
+    .excel-sheet-table {
+      width: 100%;
+      min-width: 960px;
+      border-collapse: collapse;
+      background: #ffffff;
+      font-size: 0.86rem;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .excel-sheet-table th {
+      background: #e2e8f0;
+      color: #0f172a;
+      border: 1px solid #94a3b8;
+      padding: 6px 8px;
+      font-weight: 700;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      white-space: nowrap;
+    }
+
+    .excel-sheet-table th.sheet-d1 {
+      background: #d1fae5;
+      color: #065f46;
+    }
+
+    .excel-sheet-table th.sheet-d2 {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .excel-sheet-table td {
+      border: 1px solid #cbd5e1;
+      padding: 0;
+      background: #ffffff;
+      height: 34px;
+    }
+
+    .excel-sheet-table td.row-num {
+      background: #f1f5f9;
+      color: #475569;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      padding: 0 8px;
+      text-align: center;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .excel-sheet-table tr.is-new td {
+      background: #f0fdf4;
+    }
+
+    .excel-sheet-table tr.is-modified td {
+      background: #fefce8;
+    }
+
+    .cell-input {
+      width: 100%;
+      height: 100%;
+      border: 2px solid transparent;
+      background: transparent;
+      padding: 5px 8px;
+      font-size: 0.86rem;
+      font-family: inherit;
+      color: #0f172a;
+      outline: none;
+    }
+
+    .cell-input:focus {
+      background: #ffffff;
+      border-color: #2563eb;
+      box-shadow: inset 0 0 0 1px #2563eb;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cell-input.center {
+      text-align: center;
+    }
+
+    .cell-input.mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .del-row-btn {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fca5a5;
+      border-radius: 5px;
+      padding: 3px 8px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .del-row-btn:hover {
+      background: #fecaca;
+    }
+
+    .editor-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 18px;
+      background: #f8fafc;
+      border-top: 1px solid #e2e8f0;
+      font-size: 0.8rem;
+      color: #475569;
+    }
+
+    .quick-add-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 18px;
+      background: #f1f5f9;
+      border-top: 1px solid #cbd5e1;
+    }
+
+    .quick-add-bar input {
+      padding: 5px 8px;
+      border: 1px solid #94a3b8;
+      border-radius: 5px;
+      font-size: 0.82rem;
+      background: #ffffff;
+    }
+
     @media (max-width: 768px) {
       body {
         padding: 10px;
@@ -602,7 +957,11 @@
       }
 
       .hourly-section {
-        padding: 14px;
+        padding: 12px 14px;
+      }
+
+      .editor-modal {
+        max-height: 96vh;
       }
     }
 
@@ -623,6 +982,9 @@
             <span class="dot" id="statusDot"></span>
             <span id="statusText">接続待機中...</span>
           </div>
+          <button type="button" id="openEditorBtn" class="edit-btn" onclick="openDetailEditor()">
+            ✏️ 明細編集
+          </button>
           <button type="button" id="excelDownloadBtn" class="excel-btn" onclick="downloadStyledExcel()">
             ⬇ Excelダウンロード
           </button>
@@ -717,45 +1079,131 @@
     <!-- スマホ向けカード -->
     <div class="card-list" id="cardList"></div>
 
-    <!-- リスト最下部：1時間ごとの列別累計 -->
-    <section class="hourly-section" aria-label="1時間ごとの列別累計">
-      <div class="hourly-header">
-        <h2>時間帯別 列ごとの累計（1時間ごと）</h2>
+    <!-- リスト最下部：1時間ごとの列別累計（初期折りたたみ） -->
+    <section class="hourly-section collapsed" id="hourlySection" aria-label="1時間ごとの列別累計">
+      <button
+        type="button"
+        class="hourly-toggle-btn"
+        id="hourlyToggleBtn"
+        aria-expanded="false"
+        aria-controls="hourlyBodyPanel"
+        onclick="toggleHourlySection()"
+      >
+        <span class="hourly-title-wrap">
+          <h2>時間帯別累計（１時間単位）</h2>
+          <span class="collapse-pill">
+            <span id="hourlyToggleLabel">開く</span>
+            <span class="chevron" aria-hidden="true">▼</span>
+          </span>
+        </span>
         <span class="hourly-note" id="currentClockLabel">現在時刻: --:--</span>
-      </div>
-      <div class="legend-bar">
-        <span class="legend-item"><span class="swatch past"></span>過ぎている時間帯（超過分）</span>
-        <span class="legend-item"><span class="swatch current"></span>今の時間帯</span>
-        <span class="legend-item"><span class="swatch future"></span>未来の時間帯</span>
-      </div>
-      <div class="hourly-table-wrap">
-        <table class="hourly-table">
-          <thead>
-            <tr>
-              <th rowspan="2">時点（〜HH:00）</th>
-              <th colspan="3" class="h-d1" id="thHourlyD1">1日目 累計</th>
-              <th colspan="4" class="h-d2" id="thHourlyD2">2日目 累計</th>
-            </tr>
-            <tr>
-              <th class="sub h-d1">主客</th>
-              <th class="sub h-d1">随行</th>
-              <th class="sub h-d1">1日目総数</th>
-              <th class="sub h-d2">主客</th>
-              <th class="sub h-d2">随行</th>
-              <th class="sub h-d2">連日</th>
-              <th class="sub h-d2">2日目総数</th>
-            </tr>
-          </thead>
-          <tbody id="hourlyBody"></tbody>
-        </table>
+      </button>
+
+      <div class="hourly-body-panel" id="hourlyBodyPanel">
+        <div class="legend-bar">
+          <span class="legend-item"><span class="swatch past"></span>過ぎている時間帯（超過分）</span>
+          <span class="legend-item"><span class="swatch current"></span>今の時間帯</span>
+          <span class="legend-item"><span class="swatch future"></span>未来の時間帯</span>
+        </div>
+        <div class="hourly-table-wrap">
+          <table class="hourly-table">
+            <thead>
+              <tr>
+                <th rowspan="2">時点（〜HH:00）</th>
+                <th colspan="3" class="h-d1" id="thHourlyD1">1日目 累計</th>
+                <th colspan="4" class="h-d2" id="thHourlyD2">2日目 累計</th>
+              </tr>
+              <tr>
+                <th class="sub h-d1">主客</th>
+                <th class="sub h-d1">随行</th>
+                <th class="sub h-d1">1日目総数</th>
+                <th class="sub h-d2">主客</th>
+                <th class="sub h-d2">随行</th>
+                <th class="sub h-d2">連日</th>
+                <th class="sub h-d2">2日目総数</th>
+              </tr>
+            </thead>
+            <tbody id="hourlyBody"></tbody>
+          </table>
+        </div>
       </div>
     </section>
+  </div>
+
+  <!-- Excel風 明細編集モーダル -->
+  <div class="editor-backdrop" id="detailEditorModal" role="dialog" aria-modal="true" aria-labelledby="editorModalTitle">
+    <div class="editor-modal">
+      <div class="editor-topbar">
+        <div class="editor-title-group">
+          <h2 id="editorModalTitle">📊 明細編集（Excelシート風）</h2>
+          <span class="editor-badge" id="editorDirtyBadge">未変更</span>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn-save" id="saveEditorBtn" onclick="saveEditedRows()">💾 スプレッドシートに保存</button>
+          <button type="button" class="btn-close" onclick="closeDetailEditor()">✕ 閉じる</button>
+        </div>
+      </div>
+
+      <div class="editor-toolbar">
+        <input
+          type="text"
+          id="editorSearchInput"
+          class="editor-search"
+          placeholder="編集シート内を検索（顧客CD・顧客名）..."
+          oninput="renderEditorGrid()"
+        />
+        <button type="button" class="btn-add-row" onclick="addNewEditorRow()">＋ 行を追加</button>
+        <button type="button" class="btn-secondary" onclick="discardEditorChanges()">↩ 変更を破棄</button>
+      </div>
+
+      <!-- 新規登録クイックバー -->
+      <div class="quick-add-bar">
+        <strong style="font-size:0.82rem; color:#1e293b;">新規登録:</strong>
+        <input type="text" id="qaCode" placeholder="顧客CD (例: C001)" style="width:110px;" />
+        <input type="text" id="qaName" placeholder="顧客名" style="width:170px;" />
+        <input type="number" id="qaD1Main" placeholder="1日主客" min="0" style="width:78px;" />
+        <input type="number" id="qaD1Sub" placeholder="1日随行" min="0" style="width:78px;" />
+        <input type="text" id="qaD1Time" placeholder="1日時間 (09:30)" style="width:110px;" />
+        <input type="number" id="qaD2Main" placeholder="2日主客" min="0" style="width:78px;" />
+        <input type="number" id="qaD2Sub" placeholder="2日随行" min="0" style="width:78px;" />
+        <input type="number" id="qaD2Cont" placeholder="2日連日" min="0" style="width:78px;" />
+        <input type="text" id="qaD2Time" placeholder="2日時間 (10:15)" style="width:110px;" />
+        <button type="button" class="btn-add-row" onclick="quickAddRow()">登録して行追加</button>
+      </div>
+
+      <div class="excel-grid-wrap">
+        <table class="excel-sheet-table" id="excelEditorTable">
+          <thead>
+            <tr>
+              <th style="width:48px;">行</th>
+              <th style="width:120px;">顧客CD</th>
+              <th style="min-width:190px;">顧客名</th>
+              <th class="sheet-d1" style="width:76px;">1日 主客</th>
+              <th class="sheet-d1" style="width:76px;">1日 随行</th>
+              <th class="sheet-d1" style="width:115px;">1日 受付時間</th>
+              <th class="sheet-d2" style="width:76px;">2日 主客</th>
+              <th class="sheet-d2" style="width:76px;">2日 随行</th>
+              <th class="sheet-d2" style="width:76px;">2日 連日</th>
+              <th class="sheet-d2" style="width:115px;">2日 受付時間</th>
+              <th style="width:72px;">削除</th>
+            </tr>
+          </thead>
+          <tbody id="excelEditorBody"></tbody>
+        </table>
+      </div>
+
+      <div class="editor-footer">
+        <span id="editorRowCountInfo">全 0 件</span>
+        <span>ヒント: セルをクリックして直接入力・修正できます。矢印キーやEnterでも移動可能です。</span>
+      </div>
+    </div>
   </div>
 
   <script>
     const GAS_API_URL = "https://script.google.com/macros/s/AKfycbw_IA-ESGaOGOmKSHjuJg4LNf7H8naUi7QIjlknqKyndSjWS7iC-30UzRyK7dsG00KD/exec";
     const REFRESH_INTERVAL_MS = 5000;
     const CHECKPOINT_HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
+    const LOCAL_STORAGE_KEY = "visitor_monitor_rows_v1";
 
     let visitorRows = [];
     let sheetDates = {
@@ -778,6 +1226,62 @@
     let currentFilter = "all";
     let sortState = { key: "code", dir: "asc" };
     let isFetching = false;
+    let isHourlyExpanded = false; // 基本折りたたむ
+
+    /* ===== 明細編集ステート ===== */
+    let isEditorOpen = false;
+    let isEditorDirty = false;
+    let draftRows = [];
+    let deletedRowIds = [];
+    let rowSeq = 1;
+
+    function toggleHourlySection(forceState) {
+      isHourlyExpanded = typeof forceState === "boolean" ? forceState : !isHourlyExpanded;
+      const section = document.getElementById("hourlySection");
+      const btn = document.getElementById("hourlyToggleBtn");
+      const label = document.getElementById("hourlyToggleLabel");
+
+      if (section) {
+        section.classList.toggle("collapsed", !isHourlyExpanded);
+      }
+      if (btn) {
+        btn.setAttribute("aria-expanded", String(isHourlyExpanded));
+      }
+      if (label) {
+        label.textContent = isHourlyExpanded ? "閉じる" : "開く";
+      }
+    }
+
+    function attachInternalId(row) {
+      return {
+        _uid: row._uid || `row_${rowSeq++}`,
+        _isNew: Boolean(row._isNew),
+        _modified: Boolean(row._modified),
+        code: row.code ?? "",
+        name: row.name ?? "",
+        d1Main: row.d1Main ?? "",
+        d1Sub: row.d1Sub ?? "",
+        d1Time: row.d1Time ?? "",
+        d2Main: row.d2Main ?? "",
+        d2Sub: row.d2Sub ?? "",
+        d2Cont: row.d2Cont ?? "",
+        d2Time: row.d2Time ?? ""
+      };
+    }
+
+    function stripInternalFields(row) {
+      return {
+        code: String(row.code ?? "").trim(),
+        name: String(row.name ?? "").trim(),
+        d1Main: row.d1Main === "" || row.d1Main === null || row.d1Main === undefined ? "" : Number(row.d1Main),
+        d1Sub: row.d1Sub === "" || row.d1Sub === null || row.d1Sub === undefined ? "" : Number(row.d1Sub),
+        d1Time: String(row.d1Time ?? "").trim(),
+        d2Main: row.d2Main === "" || row.d2Main === null || row.d2Main === undefined ? "" : Number(row.d2Main),
+        d2Sub: row.d2Sub === "" || row.d2Sub === null || row.d2Sub === undefined ? "" : Number(row.d2Sub),
+        d2Cont: row.d2Cont === "" || row.d2Cont === null || row.d2Cont === undefined ? "" : Number(row.d2Cont),
+        d2Time: String(row.d2Time ?? "").trim()
+      };
+    }
 
     function formatDayHeading(prefix, rawDate, suffix) {
       return rawDate ? `${prefix}（${rawDate}）${suffix}` : `${prefix}${suffix}`;
@@ -804,8 +1308,26 @@
       return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`;
     }
 
-    async function fetchFromGas() {
+    function loadCachedRows() {
+      try {
+        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function saveCachedRows(rows) {
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(rows.map(stripInternalFields)));
+      } catch (_) {}
+    }
+
+    async function fetchFromGas(force = false) {
       if (isFetching) return;
+      if (!force && (isEditorOpen || isEditorDirty)) return;
       isFetching = true;
 
       try {
@@ -820,13 +1342,19 @@
           updateDateLabels();
         }
         if (Array.isArray(json.rows)) {
-          visitorRows = json.rows;
+          visitorRows = json.rows.map(r => attachInternalId(r));
+          saveCachedRows(visitorRows);
         }
 
         setStatus(false, `GAS同期済 (${json.updatedAt || formatNowTime()})`);
         render();
       } catch (err) {
         console.error(err);
+        const cached = loadCachedRows();
+        if (cached && visitorRows.length === 0) {
+          visitorRows = cached.map(r => attachInternalId(r));
+          render();
+        }
         setStatus(true, `通信エラー: ${err.message}`);
       } finally {
         isFetching = false;
@@ -1017,6 +1545,14 @@
       return `<span class="time-badge ${dayClass}">${t}</span>`;
     }
 
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
     function renderHourlySummary(rows) {
       const hourlyBody = document.getElementById("hourlyBody");
       const now = new Date();
@@ -1067,8 +1603,8 @@
         const rowClass = r.d2Time ? "row-d2" : (r.d1Time ? "row-d1" : "");
         return `
           <tr class="${rowClass}">
-            <td><span class="code-text">${r.code}</span></td>
-            <td class="left">${r.name}</td>
+            <td><span class="code-text">${escapeHtml(r.code)}</span></td>
+            <td class="left">${escapeHtml(r.name)}</td>
             <td>${fmtNum(r.d1Main)}</td>
             <td>${fmtNum(r.d1Sub)}</td>
             <td>${fmtTime(r.d1Time, "d1")}</td>
@@ -1088,8 +1624,8 @@
         return `
           <div class="visitor-card ${cardClass}">
             <div class="card-top">
-              <span class="card-name">${r.name}</span>
-              <span class="code-text">${r.code}</span>
+              <span class="card-name">${escapeHtml(r.name)}</span>
+              <span class="code-text">${escapeHtml(r.code)}</span>
             </div>
             <div class="card-sections">
               <div class="day-box">
@@ -1108,6 +1644,306 @@
       }).join("");
 
       renderHourlySummary(visitorRows);
+    }
+
+    /* ===== Excel風 明細編集ロジック ===== */
+    function openDetailEditor() {
+      draftRows = visitorRows.map(r => attachInternalId({ ...r }));
+      deletedRowIds = [];
+      isEditorDirty = false;
+      isEditorOpen = true;
+      document.getElementById("editorSearchInput").value = "";
+      updateEditorDirtyBadge();
+      renderEditorGrid();
+      document.getElementById("detailEditorModal").classList.add("open");
+    }
+
+    function closeDetailEditor() {
+      if (isEditorDirty && !confirm("保存されていない変更があります。編集画面を閉じますか？")) {
+        return;
+      }
+      isEditorOpen = false;
+      isEditorDirty = false;
+      document.getElementById("detailEditorModal").classList.remove("open");
+      fetchFromGas(true);
+    }
+
+    function discardEditorChanges() {
+      if (isEditorDirty && !confirm("現在の編集内容を破棄して、最新の状態に戻しますか？")) {
+        return;
+      }
+      draftRows = visitorRows.map(r => attachInternalId({ ...r }));
+      deletedRowIds = [];
+      isEditorDirty = false;
+      updateEditorDirtyBadge();
+      renderEditorGrid();
+    }
+
+    function markEditorDirty() {
+      isEditorDirty = true;
+      updateEditorDirtyBadge();
+    }
+
+    function updateEditorDirtyBadge() {
+      const badge = document.getElementById("editorDirtyBadge");
+      if (!badge) return;
+      if (isEditorDirty) {
+        badge.textContent = "未保存の変更あり";
+        badge.classList.add("dirty");
+      } else {
+        badge.textContent = "変更なし";
+        badge.classList.remove("dirty");
+      }
+    }
+
+    function renderEditorGrid() {
+      const tbody = document.getElementById("excelEditorBody");
+      const q = (document.getElementById("editorSearchInput").value || "").trim().toLowerCase();
+
+      const filteredWithIndex = draftRows
+        .map((row, idx) => ({ row, idx }))
+        .filter(({ row }) => {
+          if (!q) return true;
+          return (
+            String(row.code ?? "").toLowerCase().includes(q) ||
+            String(row.name ?? "").toLowerCase().includes(q)
+          );
+        });
+
+      document.getElementById("editorRowCountInfo").textContent =
+        `表示 ${filteredWithIndex.length} 件 / 全 ${draftRows.length} 件（削除予定 ${deletedRowIds.length} 件）`;
+
+      tbody.innerHTML = filteredWithIndex.map(({ row, idx }) => {
+        const trClass = row._isNew ? "is-new" : (row._modified ? "is-modified" : "");
+        return `
+          <tr class="${trClass}" data-uid="${escapeHtml(row._uid)}">
+            <td class="row-num">${idx + 1}</td>
+            <td><input type="text" class="cell-input mono" value="${escapeHtml(row.code)}" data-idx="${idx}" data-field="code" onchange="onCellChange(this)" onkeydown="onCellKeyDown(event, this)" /></td>
+            <td><input type="text" class="cell-input" value="${escapeHtml(row.name)}" data-idx="${idx}" data-field="name" onchange="onCellChange(this)" onkeydown="onCellKeyDown(event, this)" /></td>
+            <td><input type="number" min="0" class="cell-input center mono" value="${escapeHtml(row.d1Main)}" data-idx="${idx}" data-field="d1Main" data-type="number" onchange="onCellChange(this)" onkeydown="onCellKeyDown(event, this)" /></td>
+            <td><input type="number" min="0" class="cell-input center mono" value="${escapeHtml(row.d1Sub)}" data-idx="${idx}" data-field="d1Sub" data-type="number" onchange="onCellChange(this)" onkeydown="onCellKeyDown(event, this)" /></td>
+            <td><input type="text" class="cell-input center mono" placeholder="HH:MM" value="${escapeHtml(row.d1Time)}" data-idx="${idx}" data-field="d1Time" onchange="onCellChange(this)" onkeydown="onCellKeyDown(event, this)" /></td>
+            <td><input type="number" min="0" class="cell-input center mono" value="${escapeHtml(row.d2Main)}" data-idx="${idx}" data-field="d2Main" data-type="number" onchange="onCellChange(this)" onkeydown="onCellKeyDown(event, this)" /></td>
+            <td><input type="number" min="0" class="cell-input center mono" value="${escapeHtml(row.d2Sub)}" data-idx="${idx}" data-field="d2Sub" data-type="number" onchange="onCellChange(this)" onkeydown="onCellKeyDown(event, this)" /></td>
+            <td><input type="number" min="0" class="cell-input center mono" value="${escapeHtml(row.d2Cont)}" data-idx="${idx}" data-field="d2Cont" data-type="number" onchange="onCellChange(this)" onkeydown="onCellKeyDown(event, this)" /></td>
+            <td><input type="text" class="cell-input center mono" placeholder="HH:MM" value="${escapeHtml(row.d2Time)}" data-idx="${idx}" data-field="d2Time" onchange="onCellChange(this)" onkeydown="onCellKeyDown(event, this)" /></td>
+            <td style="text-align:center;"><button type="button" class="del-row-btn" onclick="deleteEditorRow(${idx})">削除</button></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function onCellChange(inputEl) {
+      const idx = Number(inputEl.dataset.idx);
+      const field = inputEl.dataset.field;
+      const type = inputEl.dataset.type;
+      const target = draftRows[idx];
+      if (!target) return;
+
+      let val = inputEl.value;
+      if (type === "number") {
+        val = val === "" ? "" : Math.max(0, Number(val));
+        inputEl.value = val;
+      }
+
+      if (String(target[field] ?? "") !== String(val ?? "")) {
+        target[field] = val;
+        target._modified = true;
+        markEditorDirty();
+
+        const tr = inputEl.closest("tr");
+        if (tr && !target._isNew) {
+          tr.classList.add("is-modified");
+        }
+      }
+    }
+
+    function onCellKeyDown(e, inputEl) {
+      const colOrder = ["code", "name", "d1Main", "d1Sub", "d1Time", "d2Main", "d2Sub", "d2Cont", "d2Time"];
+      const idx = Number(inputEl.dataset.idx);
+      const field = inputEl.dataset.field;
+      const colIdx = colOrder.indexOf(field);
+
+      if (e.key === "Enter") {
+        e.preventDefault();
+        onCellChange(inputEl);
+        const nextRowInput = document.querySelector(`#excelEditorBody input[data-idx="${idx + 1}"][data-field="${field}"]`);
+        if (nextRowInput) {
+          nextRowInput.focus();
+          nextRowInput.select();
+        }
+      } else if (e.key === "ArrowDown") {
+        const nextRowInput = document.querySelector(`#excelEditorBody input[data-idx="${idx + 1}"][data-field="${field}"]`);
+        if (nextRowInput) {
+          e.preventDefault();
+          nextRowInput.focus();
+        }
+      } else if (e.key === "ArrowUp") {
+        const prevRowInput = document.querySelector(`#excelEditorBody input[data-idx="${idx - 1}"][data-field="${field}"]`);
+        if (prevRowInput) {
+          e.preventDefault();
+          prevRowInput.focus();
+        }
+      } else if (e.altKey && e.key === "ArrowRight" && colIdx < colOrder.length - 1) {
+        const rightInput = document.querySelector(`#excelEditorBody input[data-idx="${idx}"][data-field="${colOrder[colIdx + 1]}"]`);
+        if (rightInput) {
+          e.preventDefault();
+          rightInput.focus();
+        }
+      } else if (e.altKey && e.key === "ArrowLeft" && colIdx > 0) {
+        const leftInput = document.querySelector(`#excelEditorBody input[data-idx="${idx}"][data-field="${colOrder[colIdx - 1]}"]`);
+        if (leftInput) {
+          e.preventDefault();
+          leftInput.focus();
+        }
+      }
+    }
+
+    function addNewEditorRow() {
+      const newRow = attachInternalId({
+        _isNew: true,
+        _modified: true,
+        code: "",
+        name: "",
+        d1Main: "",
+        d1Sub: "",
+        d1Time: "",
+        d2Main: "",
+        d2Sub: "",
+        d2Cont: "",
+        d2Time: ""
+      });
+      draftRows.push(newRow);
+      markEditorDirty();
+      renderEditorGrid();
+
+      const wrap = document.querySelector(".excel-grid-wrap");
+      if (wrap) wrap.scrollTop = wrap.scrollHeight;
+
+      const lastCodeInput = document.querySelector(`#excelEditorBody input[data-idx="${draftRows.length - 1}"][data-field="code"]`);
+      if (lastCodeInput) lastCodeInput.focus();
+    }
+
+    function quickAddRow() {
+      const codeEl = document.getElementById("qaCode");
+      const nameEl = document.getElementById("qaName");
+      const d1MainEl = document.getElementById("qaD1Main");
+      const d1SubEl = document.getElementById("qaD1Sub");
+      const d1TimeEl = document.getElementById("qaD1Time");
+      const d2MainEl = document.getElementById("qaD2Main");
+      const d2SubEl = document.getElementById("qaD2Sub");
+      const d2ContEl = document.getElementById("qaD2Cont");
+      const d2TimeEl = document.getElementById("qaD2Time");
+
+      const code = codeEl.value.trim();
+      const name = nameEl.value.trim();
+      if (!code && !name) {
+        alert("顧客CD または 顧客名を入力してください。");
+        return;
+      }
+
+      draftRows.push(attachInternalId({
+        _isNew: true,
+        _modified: true,
+        code,
+        name,
+        d1Main: d1MainEl.value === "" ? "" : Math.max(0, Number(d1MainEl.value)),
+        d1Sub: d1SubEl.value === "" ? "" : Math.max(0, Number(d1SubEl.value)),
+        d1Time: d1TimeEl.value.trim(),
+        d2Main: d2MainEl.value === "" ? "" : Math.max(0, Number(d2MainEl.value)),
+        d2Sub: d2SubEl.value === "" ? "" : Math.max(0, Number(d2SubEl.value)),
+        d2Cont: d2ContEl.value === "" ? "" : Math.max(0, Number(d2ContEl.value)),
+        d2Time: d2TimeEl.value.trim()
+      }));
+
+      codeEl.value = "";
+      nameEl.value = "";
+      d1MainEl.value = "";
+      d1SubEl.value = "";
+      d1TimeEl.value = "";
+      d2MainEl.value = "";
+      d2SubEl.value = "";
+      d2ContEl.value = "";
+      d2TimeEl.value = "";
+
+      markEditorDirty();
+      renderEditorGrid();
+      codeEl.focus();
+    }
+
+    function deleteEditorRow(idx) {
+      const target = draftRows[idx];
+      if (!target) return;
+      const label = target.name || target.code || `${idx + 1}行目`;
+      if (!confirm(`「${label}」の明細を削除しますか？`)) return;
+
+      if (!target._isNew) {
+        deletedRowIds.push(stripInternalFields(target));
+      }
+      draftRows.splice(idx, 1);
+      markEditorDirty();
+      renderEditorGrid();
+    }
+
+    async function saveEditedRows() {
+      const saveBtn = document.getElementById("saveEditorBtn");
+      const cleanRows = draftRows
+        .map(r => stripInternalFields(r))
+        .filter(r => r.code !== "" || r.name !== "");
+
+      saveBtn.disabled = true;
+      const prevText = saveBtn.textContent;
+      saveBtn.textContent = "スプレッドシートへ保存中...";
+
+      try {
+        const payload = {
+          action: "saveRows",
+          rows: cleanRows,
+          deletedRows: deletedRowIds,
+          updatedAt: formatNowTime()
+        };
+
+        const res = await fetch(GAS_API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+
+        const data = await res.json();
+        if (!data || (data.status !== "ok" && data.result !== "ok")) {
+          throw new Error(data && data.message ? data.message : "GAS保存処理に失敗しました");
+        }
+
+        visitorRows = cleanRows.map(r => attachInternalId(r));
+        saveCachedRows(visitorRows);
+        isEditorDirty = false;
+        deletedRowIds = [];
+        updateEditorDirtyBadge();
+        render();
+
+        isEditorOpen = false;
+        document.getElementById("detailEditorModal").classList.remove("open");
+
+        setStatus(false, `GAS保存完了 (${data.updatedAt || formatNowTime()})`);
+        alert(`スプレッドシートへ保存しました（${data.count ?? cleanRows.length}件）。`);
+
+        await fetchFromGas(true);
+      } catch (err) {
+        console.error(err);
+        setStatus(true, `保存エラー: ${err.message}`);
+        alert(
+          "スプレッドシートへの保存に失敗しました。\n" +
+          "GAS側コードの更新および「新しいバージョン」での再デプロイが完了しているかご確認ください。\n" +
+          "詳細: " + err.message
+        );
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = prevText;
+      }
     }
 
     async function downloadStyledExcel() {
@@ -1345,6 +2181,7 @@
       }
     }
 
+    toggleHourlySection(false);
     updateDateLabels();
     syncSortUI(sortState.key, sortTypeMap[sortState.key]);
     render();
