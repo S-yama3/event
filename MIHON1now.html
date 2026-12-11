@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>来場状況モニター</title>
+  <!-- セルの色・罫線・結合をそのまま出力できる ExcelJS -->
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --primary: #2563eb;
+      --d1-bg: #ecfdf5;
+      --d1-accent: #059669;
+      --d2-bg: #eff6ff;
+      --d2-accent: #2563eb;
+      --current-bg: #fef9c3;
+      --current-border: #eab308;
+      --past-bg: #dbeafe;
+      --past-border: #60a5fa;
+      --past-text: #1e3a8a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    /* ヘッダー */
+    .top-header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    .title-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .title-row h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+    }
+
+    .dot.error {
+      background: #ef4444;
+    }
+
+    .excel-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #15803d;
+      color: #ffffff;
+      border: 1px solid #166534;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .excel-btn:hover {
+      background: #166534;
+    }
+
+    .excel-btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    /* サマリーカード */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .summary-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: #fafafa;
+    }
+
+    .summary-box.d1 {
+      background: var(--d1-bg);
+      border-color: #a7f3d0;
+    }
+
+    .summary-box.d2 {
+      background: var(--d2-bg);
+      border-color: #bfdbfe;
+    }
+
+    .summary-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .summary-value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .summary-box.d1 .summary-value { color: var(--d1-accent); }
+    .summary-box.d2 .summary-value { color: var(--d2-accent); }
+
+    /* フィルタ・並び替えバー */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .search-input {
+      flex: 1 1 220px;
+      padding: 9px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      background: #fff;
+    }
+
+    .search-input:focus,
+    .sort-select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .right-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .filter-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .filter-btn {
+      border: 1px solid #d1d5db;
+      background: #fff;
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .filter-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .sort-select {
+      padding: 7px 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    /* PCテーブル表示 */
+    .table-wrap {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow-x: auto;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 780px;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+    }
+
+    thead th {
+      background: #1f2937;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    thead th.th-d1 {
+      background: #065f46;
+    }
+
+    thead th.th-d2 {
+      background: #1e40af;
+    }
+
+    thead th.sub {
+      background: #374151;
+      font-size: 0.8rem;
+    }
+
+    thead th.sub.d1 {
+      background: #047857;
+    }
+
+    thead th.sub.d2 {
+      background: #1d4ed8;
+    }
+
+    th.sortable {
+      cursor: pointer;
+      user-select: none;
+      transition: filter 0.15s ease;
+    }
+
+    th.sortable:hover {
+      filter: brightness(1.12);
+    }
+
+    .sort-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: transparent;
+      border: none;
+      color: inherit;
+      font: inherit;
+      font-weight: inherit;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .sort-indicator {
+      font-size: 0.72rem;
+      opacity: 0.65;
+    }
+
+    th.sorted .sort-indicator {
+      opacity: 1;
+      color: #fde047;
+    }
+
+    td.left {
+      text-align: left;
+    }
+
+    .code-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+
+    .time-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+    }
+
+    .time-badge.d1 {
+      background: var(--d1-bg);
+      color: var(--d1-accent);
+      border: 1px solid #a7f3d0;
+    }
+
+    .time-badge.d2 {
+      background: var(--d2-bg);
+      color: var(--d2-accent);
+      border: 1px solid #bfdbfe;
+    }
+
+    .dash {
+      color: #cbd5e1;
+    }
+
+    tr.row-d1 {
+      background: rgba(236, 253, 245, 0.45);
+    }
+
+    tr.row-d2 {
+      background: rgba(239, 246, 255, 0.55);
+    }
+
+    /* スマホカード表示 */
+    .card-list {
+      display: none;
+    }
+
+    .visitor-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    .visitor-card.arrived-d1 {
+      border-left: 4px solid var(--d1-accent);
+    }
+
+    .visitor-card.arrived-d2 {
+      border-left: 4px solid var(--d2-accent);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .card-name {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .card-sections {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 0.83rem;
+    }
+
+    .day-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: #fafafa;
+    }
+
+    .day-box-title {
+      font-weight: 700;
+      font-size: 0.78rem;
+      margin-bottom: 4px;
+      color: var(--muted);
+    }
+
+    .day-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 4px;
+    }
+
+    /* 最下部：1時間ごとの列別累計 */
+    .hourly-section {
+      margin-top: 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    .hourly-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .hourly-header h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      display: inline-block;
+      border: 1px solid var(--border);
+    }
+
+    .swatch.past {
+      background: var(--past-bg);
+      border-color: var(--past-border);
+    }
+
+    .swatch.current {
+      background: var(--current-bg);
+      border-color: var(--current-border);
+    }
+
+    .swatch.future {
+      background: #ffffff;
+      border-color: #d1d5db;
+    }
+
+    .hourly-table-wrap {
+      overflow-x: auto;
+    }
+
+    .hourly-table {
+      min-width: 780px;
+      font-size: 0.88rem;
+    }
+
+    .hourly-table th {
+      background: #1f2937;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .hourly-table th.h-d1 {
+      background: #065f46;
+    }
+
+    .hourly-table th.h-d2 {
+      background: #1e40af;
+    }
+
+    .hourly-table th.sub.h-d1 {
+      background: #047857;
+      font-size: 0.8rem;
+    }
+
+    .hourly-table th.sub.h-d2 {
+      background: #1d4ed8;
+      font-size: 0.8rem;
+    }
+
+    .hourly-table tbody tr.slot-past td {
+      background-color: var(--past-bg);
+      border-bottom-color: #bfdbfe;
+      color: var(--past-text);
+    }
+
+    .hourly-table tbody tr.slot-current td {
+      background-color: var(--current-bg);
+      border-bottom-color: #facc15;
+      color: #1f2937;
+    }
+
+    .slot-tag {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .slot-tag.current {
+      background: #facc15;
+      color: #422006;
+    }
+
+    .slot-tag.past {
+      background: #93c5fd;
+      color: #1e3a8a;
+    }
+
+    .col-sum {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 600;
+    }
+
+    .total-sum {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 700;
+      font-size: 0.95rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+      display: inline-block;
+    }
+
+    .total-sum.d1 {
+      background: var(--d1-bg);
+      color: var(--d1-accent);
+      border: 1px solid #a7f3d0;
+    }
+
+    .total-sum.d2 {
+      background: var(--d2-bg);
+      color: var(--d2-accent);
+      border: 1px solid #bfdbfe;
+    }
+
+    @media (max-width: 768px) {
+      body {
+        padding: 10px;
+      }
+
+      .summary-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      .summary-box {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 14px;
+      }
+
+      .summary-value {
+        margin-top: 0;
+        font-size: 1.15rem;
+      }
+
+      .table-wrap {
+        display: none;
+      }
+
+      .card-list {
+        display: block;
+      }
+
+      .hourly-section {
+        padding: 14px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .card-sections {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="top-header">
+      <div class="title-row">
+        <h1>来場状況モニター</h1>
+        <div class="header-actions">
+          <div class="status-pill">
+            <span class="dot" id="statusDot"></span>
+            <span id="statusText">接続待機中...</span>
+          </div>
+          <button type="button" id="excelDownloadBtn" class="excel-btn" onclick="downloadStyledExcel()">
+            ⬇ Excelダウンロード
+          </button>
+        </div>
+      </div>
+
+      <div class="summary-grid">
+        <div class="summary-box">
+          <span class="summary-label">登録顧客数</span>
+          <span class="summary-value" id="sumTotal">-</span>
+        </div>
+        <div class="summary-box d1">
+          <span class="summary-label" id="labelSumD1">1日目 受付済</span>
+          <span class="summary-value" id="sumD1">-</span>
+        </div>
+        <div class="summary-box d2">
+          <span class="summary-label" id="labelSumD2">2日目 受付済</span>
+          <span class="summary-value" id="sumD2">-</span>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <input
+          type="text"
+          id="keywordInput"
+          class="search-input"
+          placeholder="顧客CD または 顧客名で検索..."
+          oninput="render()"
+        />
+        <div class="right-controls">
+          <div class="filter-buttons">
+            <button type="button" class="filter-btn active" data-filter="all" onclick="setFilter('all', this)">すべて</button>
+            <button type="button" class="filter-btn" data-filter="arrived" onclick="setFilter('arrived', this)">受付済</button>
+            <button type="button" class="filter-btn" data-filter="unarrived" onclick="setFilter('unarrived', this)">未受付</button>
+          </div>
+          <select id="sortSelect" class="sort-select" aria-label="並び替え" onchange="handleSelectSort(this.value)">
+            <option value="code:asc">並び順: 顧客CD (昇順)</option>
+            <option value="code:desc">並び順: 顧客CD (降順)</option>
+            <option value="name:asc">並び順: 顧客名 (昇順)</option>
+            <option value="name:desc">並び順: 顧客名 (降順)</option>
+            <option value="d1Time:asc">並び順: 1日目 受付時間 (早い順)</option>
+            <option value="d1Time:desc">並び順: 1日目 受付時間 (遅い順)</option>
+            <option value="d2Time:asc">並び順: 2日目 受付時間 (早い順)</option>
+            <option value="d2Time:desc">並び順: 2日目 受付時間 (遅い順)</option>
+          </select>
+        </div>
+      </div>
+    </header>
+
+    <!-- PC向けテーブル -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th rowspan="2" class="sortable" data-sort-key="code" data-sort-type="string" onclick="toggleSort('code', 'string')">
+              <button type="button" class="sort-btn">顧客CD <span class="sort-indicator" id="ind-code">▲▼</span></button>
+            </th>
+            <th rowspan="2" class="sortable" data-sort-key="name" data-sort-type="string" onclick="toggleSort('name', 'string')">
+              <button type="button" class="sort-btn">顧客名 <span class="sort-indicator" id="ind-name">▲▼</span></button>
+            </th>
+            <th colspan="3" class="th-d1" id="thGroupD1">1日目</th>
+            <th colspan="4" class="th-d2" id="thGroupD2">2日目</th>
+          </tr>
+          <tr>
+            <th class="sub d1 sortable" data-sort-key="d1Main" data-sort-type="number" onclick="toggleSort('d1Main', 'number')">
+              <button type="button" class="sort-btn">主客 <span class="sort-indicator" id="ind-d1Main">▲▼</span></button>
+            </th>
+            <th class="sub d1 sortable" data-sort-key="d1Sub" data-sort-type="number" onclick="toggleSort('d1Sub', 'number')">
+              <button type="button" class="sort-btn">随行 <span class="sort-indicator" id="ind-d1Sub">▲▼</span></button>
+            </th>
+            <th class="sub d1 sortable" data-sort-key="d1Time" data-sort-type="time" onclick="toggleSort('d1Time', 'time')">
+              <button type="button" class="sort-btn">受付時間 <span class="sort-indicator" id="ind-d1Time">▲▼</span></button>
+            </th>
+            <th class="sub d2 sortable" data-sort-key="d2Main" data-sort-type="number" onclick="toggleSort('d2Main', 'number')">
+              <button type="button" class="sort-btn">主客 <span class="sort-indicator" id="ind-d2Main">▲▼</span></button>
+            </th>
+            <th class="sub d2 sortable" data-sort-key="d2Sub" data-sort-type="number" onclick="toggleSort('d2Sub', 'number')">
+              <button type="button" class="sort-btn">随行 <span class="sort-indicator" id="ind-d2Sub">▲▼</span></button>
+            </th>
+            <th class="sub d2 sortable" data-sort-key="d2Cont" data-sort-type="number" onclick="toggleSort('d2Cont', 'number')">
+              <button type="button" class="sort-btn">連日 <span class="sort-indicator" id="ind-d2Cont">▲▼</span></button>
+            </th>
+            <th class="sub d2 sortable" data-sort-key="d2Time" data-sort-type="time" onclick="toggleSort('d2Time', 'time')">
+              <button type="button" class="sort-btn">受付時間 <span class="sort-indicator" id="ind-d2Time">▲▼</span></button>
+            </th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+
+    <!-- スマホ向けカード -->
+    <div class="card-list" id="cardList"></div>
+
+    <!-- リスト最下部：1時間ごとの列別累計 -->
+    <section class="hourly-section" aria-label="1時間ごとの列別累計">
+      <div class="hourly-header">
+        <h2>時間帯別 列ごとの累計（1時間ごと）</h2>
+        <span class="hourly-note" id="currentClockLabel">現在時刻: --:--</span>
+      </div>
+      <div class="legend-bar">
+        <span class="legend-item"><span class="swatch past"></span>過ぎている時間帯（超過分）</span>
+        <span class="legend-item"><span class="swatch current"></span>今の時間帯</span>
+        <span class="legend-item"><span class="swatch future"></span>未来の時間帯</span>
+      </div>
+      <div class="hourly-table-wrap">
+        <table class="hourly-table">
+          <thead>
+            <tr>
+              <th rowspan="2">時点（〜HH:00）</th>
+              <th colspan="3" class="h-d1" id="thHourlyD1">1日目 累計</th>
+              <th colspan="4" class="h-d2" id="thHourlyD2">2日目 累計</th>
+            </tr>
+            <tr>
+              <th class="sub h-d1">主客</th>
+              <th class="sub h-d1">随行</th>
+              <th class="sub h-d1">1日目総数</th>
+              <th class="sub h-d2">主客</th>
+              <th class="sub h-d2">随行</th>
+              <th class="sub h-d2">連日</th>
+              <th class="sub h-d2">2日目総数</th>
+            </tr>
+          </thead>
+          <tbody id="hourlyBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbw_IA-ESGaOGOmKSHjuJg4LNf7H8naUi7QIjlknqKyndSjWS7iC-30UzRyK7dsG00KD/exec";
+    const REFRESH_INTERVAL_MS = 5000;
+    const CHECKPOINT_HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
+
+    let visitorRows = [];
+    let sheetDates = {
+      date1: "",
+      date2: ""
+    };
+
+    const sortTypeMap = {
+      code: "string",
+      name: "string",
+      d1Main: "number",
+      d1Sub: "number",
+      d1Time: "time",
+      d2Main: "number",
+      d2Sub: "number",
+      d2Cont: "number",
+      d2Time: "time"
+    };
+
+    let currentFilter = "all";
+    let sortState = { key: "code", dir: "asc" };
+    let isFetching = false;
+
+    function formatDayHeading(prefix, rawDate, suffix) {
+      return rawDate ? `${prefix}（${rawDate}）${suffix}` : `${prefix}${suffix}`;
+    }
+
+    function updateDateLabels() {
+      document.getElementById("labelSumD1").textContent = formatDayHeading("1日目", sheetDates.date1, " 受付済");
+      document.getElementById("labelSumD2").textContent = formatDayHeading("2日目", sheetDates.date2, " 受付済");
+      document.getElementById("thGroupD1").textContent = formatDayHeading("1日目", sheetDates.date1, "");
+      document.getElementById("thGroupD2").textContent = formatDayHeading("2日目", sheetDates.date2, "");
+      document.getElementById("thHourlyD1").textContent = formatDayHeading("1日目", sheetDates.date1, " 累計");
+      document.getElementById("thHourlyD2").textContent = formatDayHeading("2日目", sheetDates.date2, " 累計");
+    }
+
+    function setStatus(isError, text) {
+      const dot = document.getElementById("statusDot");
+      const label = document.getElementById("statusText");
+      if (dot) dot.classList.toggle("error", Boolean(isError));
+      if (label) label.textContent = text;
+    }
+
+    function formatNowTime() {
+      const d = new Date();
+      return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`;
+    }
+
+    async function fetchFromGas() {
+      if (isFetching) return;
+      isFetching = true;
+
+      try {
+        const res = await fetch(GAS_API_URL, { method: "GET", cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        if (json.status !== "ok") throw new Error(json.message || "取得エラー");
+
+        if (json.headers) {
+          sheetDates.date1 = json.headers.date1 || "";
+          sheetDates.date2 = json.headers.date2 || "";
+          updateDateLabels();
+        }
+        if (Array.isArray(json.rows)) {
+          visitorRows = json.rows;
+        }
+
+        setStatus(false, `GAS同期済 (${json.updatedAt || formatNowTime()})`);
+        render();
+      } catch (err) {
+        console.error(err);
+        setStatus(true, `通信エラー: ${err.message}`);
+      } finally {
+        isFetching = false;
+      }
+    }
+
+    function setFilter(filterName, btnEl) {
+      currentFilter = filterName;
+      document.querySelectorAll(".filter-btn").forEach(btn => btn.classList.remove("active"));
+      btnEl.classList.add("active");
+      render();
+    }
+
+    function toggleSort(key, type) {
+      if (sortState.key === key) {
+        sortState.dir = sortState.dir === "asc" ? "desc" : "asc";
+      } else {
+        sortState.key = key;
+        sortState.dir = "asc";
+      }
+      syncSortUI(key, type);
+      render();
+    }
+
+    function handleSelectSort(val) {
+      const [key, dir] = val.split(":");
+      sortState.key = key;
+      sortState.dir = dir;
+      syncSortUI(key, sortTypeMap[key] || "string");
+      render();
+    }
+
+    function syncSortUI(key, type) {
+      document.querySelectorAll("th.sortable").forEach(th => {
+        th.classList.remove("sorted");
+        const ind = th.querySelector(".sort-indicator");
+        if (ind) ind.textContent = "▲▼";
+      });
+
+      const activeTh = document.querySelector(`th[data-sort-key="${key}"]`);
+      if (activeTh) {
+        activeTh.classList.add("sorted");
+        const ind = activeTh.querySelector(".sort-indicator");
+        if (ind) ind.textContent = sortState.dir === "asc" ? "▲" : "▼";
+      }
+
+      const selectEl = document.getElementById("sortSelect");
+      const optionVal = `${key}:${sortState.dir}`;
+      if (selectEl && Array.from(selectEl.options).some(o => o.value === optionVal)) {
+        selectEl.value = optionVal;
+      }
+    }
+
+    function parseTimeToMinutes(t) {
+      if (!t || typeof t !== "string" || !t.includes(":")) return null;
+      const [hStr, mStr] = t.split(":");
+      const h = Number(hStr);
+      const m = Number(mStr);
+      if (Number.isNaN(h) || Number.isNaN(m)) return null;
+      return h * 60 + m;
+    }
+
+    function toNum(v) {
+      const n = Number(v);
+      return Number.isNaN(n) ? 0 : n;
+    }
+
+    function normalizeForSort(val, type) {
+      const isEmpty = val === "" || val === null || val === undefined;
+      if (type === "number") {
+        if (isEmpty) return { empty: true, v: 0 };
+        return { empty: false, v: Number(val) };
+      }
+      if (type === "time") {
+        const mins = parseTimeToMinutes(val);
+        if (mins === null) return { empty: true, v: 0 };
+        return { empty: false, v: mins };
+      }
+      if (isEmpty) return { empty: true, v: "" };
+      return { empty: false, v: String(val) };
+    }
+
+    function compareRows(a, b) {
+      const key = sortState.key;
+      const type = sortTypeMap[key] || "string";
+      const dirFactor = sortState.dir === "asc" ? 1 : -1;
+
+      const av = normalizeForSort(a[key], type);
+      const bv = normalizeForSort(b[key], type);
+
+      if (av.empty && bv.empty) return String(a.code).localeCompare(String(b.code), "ja");
+      if (av.empty) return 1;
+      if (bv.empty) return -1;
+
+      let cmp = 0;
+      if (type === "number" || type === "time") {
+        cmp = av.v - bv.v;
+      } else {
+        cmp = av.v.localeCompare(bv.v, "ja", { numeric: true });
+      }
+
+      if (cmp === 0) {
+        return String(a.code).localeCompare(String(b.code), "ja");
+      }
+      return cmp * dirFactor;
+    }
+
+    function getFilteredSortedRows() {
+      const keyword = document.getElementById("keywordInput").value.trim().toLowerCase();
+      return visitorRows
+        .filter(r => {
+          const matchesKeyword =
+            !keyword ||
+            String(r.code).toLowerCase().includes(keyword) ||
+            String(r.name).toLowerCase().includes(keyword);
+
+          const isArrived = Boolean(r.d1Time) || Boolean(r.d2Time);
+          const matchesFilter =
+            currentFilter === "all" ||
+            (currentFilter === "arrived" && isArrived) ||
+            (currentFilter === "unarrived" && !isArrived);
+
+          return matchesKeyword && matchesFilter;
+        })
+        .slice()
+        .sort(compareRows);
+    }
+
+    function getTimeSlotStatus(hour, nowMinutes) {
+      const limitMinutes = hour * 60;
+      const startMinutes = (hour - 1) * 60;
+
+      if (nowMinutes > limitMinutes) return "past";
+      if (nowMinutes > startMinutes && nowMinutes <= limitMinutes) return "current";
+      return "future";
+    }
+
+    function buildHourlySummaryData(rows) {
+      const now = new Date();
+      const nowMinutes = now.getHours() * 60 + now.getMinutes();
+
+      return CHECKPOINT_HOURS.map(hour => {
+        const limitMinutes = hour * 60;
+        const slotStatus = getTimeSlotStatus(hour, nowMinutes);
+
+        let d1MainSum = 0;
+        let d1SubSum = 0;
+        let d2MainSum = 0;
+        let d2SubSum = 0;
+        let d2ContSum = 0;
+
+        rows.forEach(r => {
+          const d1Mins = parseTimeToMinutes(r.d1Time);
+          if (d1Mins !== null && d1Mins <= limitMinutes) {
+            d1MainSum += toNum(r.d1Main);
+            d1SubSum += toNum(r.d1Sub);
+          }
+
+          const d2Mins = parseTimeToMinutes(r.d2Time);
+          if (d2Mins !== null && d2Mins <= limitMinutes) {
+            d2MainSum += toNum(r.d2Main);
+            d2SubSum += toNum(r.d2Sub);
+            d2ContSum += toNum(r.d2Cont);
+          }
+        });
+
+        return {
+          hour,
+          labelHour: `${String(hour).padStart(2, "0")}:00 時点`,
+          slotStatus,
+          d1MainSum,
+          d1SubSum,
+          d1Total: d1MainSum + d1SubSum,
+          d2MainSum,
+          d2SubSum,
+          d2ContSum,
+          d2Total: d2MainSum + d2SubSum + d2ContSum
+        };
+      });
+    }
+
+    function fmtNum(v) {
+      return v === "" || v === null || v === undefined ? '<span class="dash">-</span>' : v;
+    }
+
+    function fmtTime(t, dayClass) {
+      if (!t) return '<span class="dash">-</span>';
+      return `<span class="time-badge ${dayClass}">${t}</span>`;
+    }
+
+    function renderHourlySummary(rows) {
+      const hourlyBody = document.getElementById("hourlyBody");
+      const now = new Date();
+
+      const clockLabel = document.getElementById("currentClockLabel");
+      if (clockLabel) {
+        const hh = String(now.getHours()).padStart(2, "0");
+        const mm = String(now.getMinutes()).padStart(2, "0");
+        clockLabel.textContent = `現在時刻: ${hh}:${mm}`;
+      }
+
+      const hourlyRows = buildHourlySummaryData(rows);
+      hourlyBody.innerHTML = hourlyRows.map(item => {
+        const rowClass =
+          item.slotStatus === "past" ? "slot-past" :
+          item.slotStatus === "current" ? "slot-current" : "";
+
+        const tagHtml =
+          item.slotStatus === "current" ? `<span class="slot-tag current">今</span>` :
+          item.slotStatus === "past" ? `<span class="slot-tag past">超過</span>` : "";
+
+        return `
+          <tr class="${rowClass}">
+            <td><strong>${item.labelHour}</strong>${tagHtml}</td>
+            <td><span class="col-sum">${item.d1MainSum}</span></td>
+            <td><span class="col-sum">${item.d1SubSum}</span></td>
+            <td><span class="total-sum d1">${item.d1Total}人</span></td>
+            <td><span class="col-sum">${item.d2MainSum}</span></td>
+            <td><span class="col-sum">${item.d2SubSum}</span></td>
+            <td><span class="col-sum">${item.d2ContSum}</span></td>
+            <td><span class="total-sum d2">${item.d2Total}人</span></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function render() {
+      const d1Count = visitorRows.filter(r => Boolean(r.d1Time)).length;
+      const d2Count = visitorRows.filter(r => Boolean(r.d2Time)).length;
+      document.getElementById("sumTotal").textContent = `${visitorRows.length}社`;
+      document.getElementById("sumD1").textContent = `${d1Count}社`;
+      document.getElementById("sumD2").textContent = `${d2Count}社`;
+
+      const filtered = getFilteredSortedRows();
+
+      const tbody = document.getElementById("tableBody");
+      tbody.innerHTML = filtered.map(r => {
+        const rowClass = r.d2Time ? "row-d2" : (r.d1Time ? "row-d1" : "");
+        return `
+          <tr class="${rowClass}">
+            <td><span class="code-text">${r.code}</span></td>
+            <td class="left">${r.name}</td>
+            <td>${fmtNum(r.d1Main)}</td>
+            <td>${fmtNum(r.d1Sub)}</td>
+            <td>${fmtTime(r.d1Time, "d1")}</td>
+            <td>${fmtNum(r.d2Main)}</td>
+            <td>${fmtNum(r.d2Sub)}</td>
+            <td>${fmtNum(r.d2Cont)}</td>
+            <td>${fmtTime(r.d2Time, "d2")}</td>
+          </tr>
+        `;
+      }).join("");
+
+      const cardList = document.getElementById("cardList");
+      cardList.innerHTML = filtered.map(r => {
+        const cardClass = r.d2Time ? "arrived-d2" : (r.d1Time ? "arrived-d1" : "");
+        const d1Title = sheetDates.date1 ? `1日目 (${sheetDates.date1})` : "1日目";
+        const d2Title = sheetDates.date2 ? `2日目 (${sheetDates.date2})` : "2日目";
+        return `
+          <div class="visitor-card ${cardClass}">
+            <div class="card-top">
+              <span class="card-name">${r.name}</span>
+              <span class="code-text">${r.code}</span>
+            </div>
+            <div class="card-sections">
+              <div class="day-box">
+                <div class="day-box-title">${d1Title}</div>
+                <div>主客: ${fmtNum(r.d1Main)} / 随行: ${fmtNum(r.d1Sub)}</div>
+                <div class="day-meta"><span>受付</span>${fmtTime(r.d1Time, "d1")}</div>
+              </div>
+              <div class="day-box">
+                <div class="day-box-title">${d2Title}</div>
+                <div>主客: ${fmtNum(r.d2Main)} / 随行: ${fmtNum(r.d2Sub)} / 連日: ${fmtNum(r.d2Cont)}</div>
+                <div class="day-meta"><span>受付</span>${fmtTime(r.d2Time, "d2")}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      renderHourlySummary(visitorRows);
+    }
+
+    async function downloadStyledExcel() {
+      const btn = document.getElementById("excelDownloadBtn");
+      if (typeof ExcelJS === "undefined") {
+        alert("Excel出力ライブラリの読み込み中です。少し待ってから再度お試しください。");
+        return;
+      }
+
+      btn.disabled = true;
+      const originalText = btn.textContent;
+      btn.textContent = "Excel作成中...";
+
+      try {
+        const workbook = new ExcelJS.Workbook();
+        workbook.creator = "来場状況モニター";
+        workbook.created = new Date();
+
+        const thinBorder = {
+          top: { style: "thin", color: { argb: "FFE5E7EB" } },
+          left: { style: "thin", color: { argb: "FFE5E7EB" } },
+          bottom: { style: "thin", color: { argb: "FFE5E7EB" } },
+          right: { style: "thin", color: { argb: "FFE5E7EB" } }
+        };
+
+        const wsList = workbook.addWorksheet("来場状況一覧", {
+          views: [{ state: "frozen", ySplit: 2 }]
+        });
+
+        wsList.columns = [
+          { key: "code", width: 15 },
+          { key: "name", width: 28 },
+          { key: "d1Main", width: 10 },
+          { key: "d1Sub", width: 10 },
+          { key: "d1Time", width: 13 },
+          { key: "d2Main", width: 10 },
+          { key: "d2Sub", width: 10 },
+          { key: "d2Cont", width: 10 },
+          { key: "d2Time", width: 13 }
+        ];
+
+        wsList.addRow([
+          "顧客CD",
+          "顧客名",
+          formatDayHeading("1日目", sheetDates.date1, ""),
+          "",
+          "",
+          formatDayHeading("2日目", sheetDates.date2, ""),
+          "",
+          "",
+          ""
+        ]);
+        wsList.addRow(["", "", "主客", "随行", "受付時間", "主客", "随行", "連日", "受付時間"]);
+
+        wsList.mergeCells("A1:A2");
+        wsList.mergeCells("B1:B2");
+        wsList.mergeCells("C1:E1");
+        wsList.mergeCells("F1:I1");
+
+        [1, 2].forEach(rIdx => {
+          const row = wsList.getRow(rIdx);
+          row.height = 24;
+          row.eachCell((cell, colNumber) => {
+            let bgArgb = "FF1F2937";
+            if (colNumber >= 3 && colNumber <= 5) {
+              bgArgb = rIdx === 1 ? "FF065F46" : "FF047857";
+            } else if (colNumber >= 6 && colNumber <= 9) {
+              bgArgb = rIdx === 1 ? "FF1E40AF" : "FF1D4ED8";
+            } else if (rIdx === 2) {
+              bgArgb = "FF374151";
+            }
+            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bgArgb } };
+            cell.font = { name: "Meiryo UI", size: 10, bold: true, color: { argb: "FFFFFFFF" } };
+            cell.alignment = { vertical: "middle", horizontal: "center" };
+            cell.border = thinBorder;
+          });
+        });
+
+        const listRows = getFilteredSortedRows();
+        listRows.forEach(r => {
+          const addedRow = wsList.addRow([
+            r.code,
+            r.name,
+            r.d1Main === "" ? null : Number(r.d1Main),
+            r.d1Sub === "" ? null : Number(r.d1Sub),
+            r.d1Time || "",
+            r.d2Main === "" ? null : Number(r.d2Main),
+            r.d2Sub === "" ? null : Number(r.d2Sub),
+            r.d2Cont === "" ? null : Number(r.d2Cont),
+            r.d2Time || ""
+          ]);
+          addedRow.height = 22;
+
+          let rowBg = "FFFFFFFF";
+          if (r.d2Time) rowBg = "FFEFF6FF";
+          else if (r.d1Time) rowBg = "FFECFDF5";
+
+          addedRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: rowBg } };
+            cell.font = { name: "Meiryo UI", size: 10, color: { argb: "FF1F2937" } };
+            cell.alignment = {
+              vertical: "middle",
+              horizontal: colNumber === 2 ? "left" : "center"
+            };
+            cell.border = thinBorder;
+
+            if (colNumber === 5 && r.d1Time) {
+              cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFD1FAE5" } };
+              cell.font = { name: "Meiryo UI", size: 10, bold: true, color: { argb: "FF059669" } };
+            }
+            if (colNumber === 9 && r.d2Time) {
+              cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFDBEAFE" } };
+              cell.font = { name: "Meiryo UI", size: 10, bold: true, color: { argb: "FF2563EB" } };
+            }
+          });
+        });
+
+        const wsHourly = workbook.addWorksheet("時間帯別累計", {
+          views: [{ state: "frozen", ySplit: 2 }]
+        });
+
+        wsHourly.columns = [
+          { key: "slot", width: 20 },
+          { key: "d1Main", width: 12 },
+          { key: "d1Sub", width: 12 },
+          { key: "d1Total", width: 15 },
+          { key: "d2Main", width: 12 },
+          { key: "d2Sub", width: 12 },
+          { key: "d2Cont", width: 12 },
+          { key: "d2Total", width: 15 }
+        ];
+
+        wsHourly.addRow([
+          "時点（〜HH:00）",
+          formatDayHeading("1日目", sheetDates.date1, " 累計"),
+          "",
+          "",
+          formatDayHeading("2日目", sheetDates.date2, " 累計"),
+          "",
+          "",
+          ""
+        ]);
+        wsHourly.addRow(["", "主客", "随行", "1日目総数", "主客", "随行", "連日", "2日目総数"]);
+
+        wsHourly.mergeCells("A1:A2");
+        wsHourly.mergeCells("B1:D1");
+        wsHourly.mergeCells("E1:H1");
+
+        [1, 2].forEach(rIdx => {
+          const row = wsHourly.getRow(rIdx);
+          row.height = 24;
+          row.eachCell((cell, colNumber) => {
+            let bgArgb = "FF1F2937";
+            if (colNumber >= 2 && colNumber <= 4) {
+              bgArgb = rIdx === 1 ? "FF065F46" : "FF047857";
+            } else if (colNumber >= 5 && colNumber <= 8) {
+              bgArgb = rIdx === 1 ? "FF1E40AF" : "FF1D4ED8";
+            }
+            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bgArgb } };
+            cell.font = { name: "Meiryo UI", size: 10, bold: true, color: { argb: "FFFFFFFF" } };
+            cell.alignment = { vertical: "middle", horizontal: "center" };
+            cell.border = thinBorder;
+          });
+        });
+
+        const hourlyRows = buildHourlySummaryData(visitorRows);
+        hourlyRows.forEach(item => {
+          const statusLabel =
+            item.slotStatus === "current" ? `${item.labelHour} 【今】` :
+            item.slotStatus === "past" ? `${item.labelHour} 【超過】` :
+            item.labelHour;
+
+          const row = wsHourly.addRow([
+            statusLabel,
+            item.d1MainSum,
+            item.d1SubSum,
+            item.d1Total,
+            item.d2MainSum,
+            item.d2SubSum,
+            item.d2ContSum,
+            item.d2Total
+          ]);
+          row.height = 22;
+
+          let rowBg = "FFFFFFFF";
+          let textColor = "FF1F2937";
+          if (item.slotStatus === "past") {
+            rowBg = "FFDBEAFE";
+            textColor = "FF1E3A8A";
+          } else if (item.slotStatus === "current") {
+            rowBg = "FFFEF9C3";
+            textColor = "FF1F2937";
+          }
+
+          row.eachCell((cell, colNumber) => {
+            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: rowBg } };
+            cell.font = {
+              name: "Meiryo UI",
+              size: 10,
+              bold: colNumber === 1 || colNumber === 4 || colNumber === 8,
+              color: { argb: textColor }
+            };
+            cell.alignment = { vertical: "middle", horizontal: "center" };
+            cell.border = thinBorder;
+
+            if (colNumber === 4 || colNumber === 8) {
+              cell.numFmt = '0"人"';
+            }
+          });
+        });
+
+        const now = new Date();
+        const pad = n => String(n).padStart(2, "0");
+        const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}`;
+        const fileName = `来場状況_${stamp}.xlsx`;
+
+        const buffer = await workbook.xlsx.writeBuffer();
+        const blob = new Blob([buffer], {
+          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        console.error(err);
+        alert("Excelファイルの生成に失敗しました: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = originalText;
+      }
+    }
+
+    updateDateLabels();
+    syncSortUI(sortState.key, sortTypeMap[sortState.key]);
+    render();
+    fetchFromGas();
+    setInterval(fetchFromGas, REFRESH_INTERVAL_MS);
+  </script>
+</body>
+</html>
