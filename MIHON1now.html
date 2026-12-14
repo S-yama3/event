@@ -201,7 +201,8 @@
     }
 
     .search-input:focus,
-    .sort-select:focus {
+    .sort-select:focus,
+    .mobile-staff-select:focus {
       outline: none;
       border-color: var(--primary);
       box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
@@ -237,9 +238,31 @@
       color: #fff;
     }
 
-    /* スマホ専用：日付切替バー（PCでは非表示） */
+    /* スマホ専用：日付切替バー＆担当者プルダウン（PCでは非表示） */
     .mobile-day-bar {
       display: none;
+    }
+
+    .mobile-staff-wrap {
+      display: none;
+    }
+
+    .mobile-staff-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #374151;
+      white-space: nowrap;
+    }
+
+    .mobile-staff-select {
+      flex: 1 1 auto;
+      padding: 9px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: #fff;
+      color: var(--text);
     }
 
     .day-btn {
@@ -999,7 +1022,13 @@
         display: flex;
         gap: 6px;
         width: 100%;
-        margin-bottom: 4px;
+      }
+
+      .mobile-staff-wrap {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
       }
 
       .summary-grid {
@@ -1085,11 +1114,19 @@
           <button type="button" class="day-btn" data-day="2" id="btnDay2" onclick="setMobileDay('2', this)">２日目</button>
         </div>
 
+        <!-- スマホビュー専用：担当者プルダウン（日付ボタンと入力ボックスの間） -->
+        <div class="mobile-staff-wrap" id="mobileStaffWrap">
+          <label for="mobileStaffSelect" class="mobile-staff-label">担当者</label>
+          <select id="mobileStaffSelect" class="mobile-staff-select" aria-label="担当者選択" onchange="setMobileStaff(this.value)">
+            <option value="">すべての担当者</option>
+          </select>
+        </div>
+
         <input
           type="text"
           id="keywordInput"
           class="search-input"
-          placeholder="顧客CD・顧客名・担当者で検索..."
+          placeholder="顧客CD または 顧客名で検索..."
           oninput="render()"
         />
         <div class="right-controls">
@@ -1291,9 +1328,10 @@
       date2: ""
     };
 
-    /* ===== スマホビュー専用：日付選択ステート ===== */
+    /* ===== スマホビュー専用：日付選択＆担当者選択ステート ===== */
     let mobileSelectedDay = "all"; // "all" | "1" | "2"
     let hasInitializedMobileDay = false;
+    let mobileSelectedStaff = ""; // "" = すべての担当者
 
     function isMobileView() {
       return window.innerWidth <= 768 || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
@@ -1347,7 +1385,6 @@
     function initializeMobileDefaultDayIfNeeded() {
       if (!isMobileView()) return;
       if (hasInitializedMobileDay) return;
-      // 日付情報が取得できた時点（または初回取得完了時）で当日を自動選択
       const detected = detectTodayDayNumber();
       mobileSelectedDay = detected;
       hasInitializedMobileDay = true;
@@ -1360,6 +1397,48 @@
       if (btnEl) {
         btnEl.blur();
       }
+      render();
+    }
+
+    function syncMobileStaffOptions() {
+      const selectEl = document.getElementById("mobileStaffSelect");
+      if (!selectEl) return;
+
+      const staffSet = new Set();
+      let hasUnassigned = false;
+
+      visitorRows.forEach(r => {
+        const s = String(r.staff ?? "").replace(/\u3000/g, " ").trim().replace(/\s+/g, " ");
+        if (s) {
+          staffSet.add(s);
+        } else {
+          hasUnassigned = true;
+        }
+      });
+
+      const staffList = Array.from(staffSet).sort((a, b) => a.localeCompare(b, "ja"));
+
+      const prevSelected = mobileSelectedStaff;
+      if (prevSelected && prevSelected !== "__UNASSIGNED__" && !staffSet.has(prevSelected)) {
+        mobileSelectedStaff = "";
+      } else if (prevSelected === "__UNASSIGNED__" && !hasUnassigned) {
+        mobileSelectedStaff = "";
+      }
+
+      let html = `<option value="">すべての担当者</option>`;
+      staffList.forEach(name => {
+        html += `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`;
+      });
+      if (hasUnassigned) {
+        html += `<option value="__UNASSIGNED__">（担当者未設定）</option>`;
+      }
+
+      selectEl.innerHTML = html;
+      selectEl.value = mobileSelectedStaff;
+    }
+
+    function setMobileStaff(val) {
+      mobileSelectedStaff = val;
       render();
     }
 
@@ -1502,6 +1581,7 @@
         }
 
         initializeMobileDefaultDayIfNeeded();
+        syncMobileStaffOptions();
         setStatus(false, `GAS同期済 (${json.updatedAt || formatNowTime()})`);
         render();
       } catch (err) {
@@ -1510,6 +1590,7 @@
         if (cached && visitorRows.length === 0) {
           visitorRows = cached.map(r => attachInternalId(r));
           initializeMobileDefaultDayIfNeeded();
+          syncMobileStaffOptions();
           render();
         }
         setStatus(true, `通信エラー: ${err.message}`);
@@ -1625,6 +1706,15 @@
       return Boolean(r.d1Time) || Boolean(r.d2Time);
     }
 
+    function matchesMobileStaff(r) {
+      if (!mobileSelectedStaff) return true;
+      const rowStaff = String(r.staff ?? "").replace(/\u3000/g, " ").trim().replace(/\s+/g, " ");
+      if (mobileSelectedStaff === "__UNASSIGNED__") {
+        return rowStaff === "";
+      }
+      return rowStaff === mobileSelectedStaff;
+    }
+
     function getFilteredSortedRows(options = {}) {
       const forMobile = Boolean(options.forMobile);
       const dayMode = forMobile ? mobileSelectedDay : "all";
@@ -1632,11 +1722,14 @@
 
       return visitorRows
         .filter(r => {
+          /* 名前・コード検索は顧客（顧客CD・顧客名）のみ */
           const matchesKeyword =
             !keyword ||
             String(r.code).toLowerCase().includes(keyword) ||
-            String(r.name).toLowerCase().includes(keyword) ||
-            String(r.staff || "").toLowerCase().includes(keyword);
+            String(r.name).toLowerCase().includes(keyword);
+
+          /* スマホビューのみ担当者プルダウンでの絞り込みを適用 */
+          const matchesStaff = !forMobile || matchesMobileStaff(r);
 
           const isArrived = isRowArrivedForContext(r, dayMode);
           const matchesFilter =
@@ -1644,7 +1737,7 @@
             (currentFilter === "arrived" && isArrived) ||
             (currentFilter === "unarrived" && !isArrived);
 
-          return matchesKeyword && matchesFilter;
+          return matchesKeyword && matchesStaff && matchesFilter;
         })
         .slice()
         .sort(compareRows);
@@ -1783,7 +1876,7 @@
         `;
       }).join("");
 
-      /* スマホカード（日付切替・当日初期表示・営業担当対応） */
+      /* スマホカード（日付切替・当日初期表示・担当者選択・営業担当表示） */
       const mobileFiltered = getFilteredSortedRows({ forMobile: true });
       const cardList = document.getElementById("cardList");
       const showDay1 = mobileSelectedDay === "all" || mobileSelectedDay === "1";
@@ -2120,6 +2213,7 @@
 
         visitorRows = cleanRows.map(r => attachInternalId(r));
         saveCachedRows(visitorRows);
+        syncMobileStaffOptions();
         isEditorDirty = false;
         deletedRowIds = [];
         updateEditorDirtyBadge();
@@ -2391,6 +2485,7 @@
     toggleHourlySection(false);
     updateDateLabels();
     initializeMobileDefaultDayIfNeeded();
+    syncMobileStaffOptions();
     syncSortUI(sortState.key, sortTypeMap[sortState.key]);
     render();
     fetchFromGas();
