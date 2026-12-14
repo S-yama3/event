@@ -21,10 +21,16 @@
       --d2-accent: #2563eb;
       --current-bg: #fef9c3;
       --current-border: #eab308;
-      --rs-bg: #ffffcc;
-      --os-bg: #ddebf7;
-      --area-bg: #fce4d6;
-      --all-bg: #f8cecc;
+
+      /* 拠点・部門・合計カラー */
+      --sub-bg: #fafafa;
+      --rs-bg: #fffbeb;
+      --os-bg: #f0f9ff;
+      --sendai-bg: #fef3c7;
+      --koriyama-bg: #e0f2fe;
+      --iwate-bg: #dcfce7;
+      --dept-bg: #eef2ff;
+      --all-bg: #fee2e2;
     }
 
     * {
@@ -116,7 +122,7 @@
       background: #fff;
       color: var(--text);
       text-decoration: none;
-      transition: background 0.15s ease, border-color 0.15s ease;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
     }
 
     .btn:hover {
@@ -227,6 +233,17 @@
       min-width: 140px;
     }
 
+    .limit-select {
+      border: none;
+      background: transparent;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text);
+      padding: 2px 4px;
+      cursor: pointer;
+      outline: none;
+    }
+
     .btn-clear-filter {
       padding: 4px 8px;
       font-size: 0.75rem;
@@ -268,10 +285,65 @@
       text-decoration: none;
       white-space: nowrap;
       flex-shrink: 0;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
     }
 
     .detail-link:hover {
       background: #dbeafe;
+    }
+
+    /* PC接続時：リンクボタンのホバー効果＆メモ吹き出し */
+    @media (hover: hover) and (pointer: fine) {
+      .hover-memo {
+        position: relative;
+      }
+
+      .hover-memo::after {
+        content: attr(data-tooltip);
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0;
+        z-index: 50;
+        width: max-content;
+        max-width: 280px;
+        padding: 8px 11px;
+        border-radius: 8px;
+        background: #0f172a;
+        color: #f8fafc;
+        font-size: 0.76rem;
+        font-weight: 500;
+        line-height: 1.45;
+        white-space: normal;
+        text-align: left;
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.24);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(-4px);
+        pointer-events: none;
+        transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+      }
+
+      .hover-memo:hover::after,
+      .hover-memo:focus-visible::after {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0);
+      }
+
+      .btn.hover-memo:hover,
+      .btn.hover-memo:focus-visible {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+      }
+
+      .detail-link.hover-memo:hover,
+      .detail-link.hover-memo:focus-visible {
+        background: #dbeafe;
+        border-color: #93c5fd;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.18);
+      }
     }
 
     /* 来場状況：上部バナー + 1日目・2日目の2段構成 */
@@ -449,6 +521,84 @@
       text-align: center;
     }
 
+    /* 売上実績（合計表）階層・強調スタイル */
+    #viewSummaryTableBody td {
+      padding: 6px 9px;
+      border-color: #d1d5db;
+      font-size: 0.83rem;
+    }
+
+    #viewSummaryTableBody tr.row-sub td {
+      background-color: var(--sub-bg);
+      color: #4b5563;
+      font-weight: 500;
+    }
+
+    #viewSummaryTableBody tr.row-sub td.label-col {
+      padding-left: 20px;
+    }
+
+    #viewSummaryTableBody tr.row-rs td {
+      background-color: var(--rs-bg);
+      color: #374151;
+      font-weight: 600;
+    }
+
+    #viewSummaryTableBody tr.row-os td {
+      background-color: var(--os-bg);
+      color: #374151;
+      font-weight: 600;
+    }
+
+    #viewSummaryTableBody tr.row-sendai td {
+      background-color: var(--sendai-bg);
+      color: #78350f;
+      font-weight: 700;
+      border-bottom: 2px solid #d97706;
+    }
+
+    #viewSummaryTableBody tr.row-koriyama td {
+      background-color: var(--koriyama-bg);
+      color: #0c4a6e;
+      font-weight: 700;
+      border-bottom: 2px solid #0284c7;
+    }
+
+    #viewSummaryTableBody tr.row-iwate td {
+      background-color: var(--iwate-bg);
+      color: #065f46;
+      font-weight: 700;
+      border-bottom: 2px solid #059669;
+    }
+
+    #viewSummaryTableBody tr.row-dept td {
+      background-color: var(--dept-bg);
+      color: #1e1b4b;
+      font-weight: 700;
+    }
+
+    #viewSummaryTableBody tr.row-dept-first td {
+      border-top: 2px solid #94a3b8;
+    }
+
+    #viewSummaryTableBody tr.row-all td {
+      background-color: var(--all-bg);
+      color: #7f1d1d;
+      font-weight: 700;
+      border-top: 2px solid #dc2626;
+      border-bottom: 2px solid #dc2626;
+    }
+
+    #viewSummaryTableBody td.rate-high {
+      color: #047857;
+      font-weight: 700;
+    }
+
+    #viewSummaryTableBody td.rate-low {
+      color: #b91c1c;
+      font-weight: 700;
+    }
+
     .code-text {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-weight: 600;
@@ -505,11 +655,6 @@
       color: var(--d2-accent);
       border: 1px solid var(--d2-border);
     }
-
-    tr.row-rs td { background-color: var(--rs-bg); }
-    tr.row-os td { background-color: var(--os-bg); }
-    tr.row-area td { background-color: var(--area-bg); }
-    tr.row-all td { background-color: var(--all-bg); }
 
     .panel-footer {
       display: flex;
@@ -591,6 +736,13 @@
       margin: 0;
     }
 
+    /* PC接続時：担当者絞り込みは不要（件数のみ表示） */
+    @media (min-width: 769px) {
+      .pc-only-staff {
+        display: none !important;
+      }
+    }
+
     /* タブレット・スマホ表示対応 */
     @media (max-width: 960px) {
       .dashboard-grid,
@@ -600,6 +752,11 @@
     }
 
     @media (max-width: 768px) {
+      /* スマホ側は変更しないため件数選択はPC版のみ表示 */
+      .pc-only-limit {
+        display: none !important;
+      }
+
       body {
         padding: 10px;
       }
@@ -675,14 +832,18 @@
     <header class="top-header">
       <div class="title-area">
         <h1>見本市リアルタイム集計ダッシュボード</h1>
-        <p>来場状況及び売上実績表示</p>
       </div>
       <div class="header-controls">
         <div class="status-pill">
           <span class="dot" id="globalDot"></span>
           <span id="globalSyncText">同期待機中...</span>
         </div>
-        <button type="button" class="btn btn-primary" onclick="refreshAll()">今すぐ更新</button>
+        <button
+          type="button"
+          class="btn btn-primary hover-memo"
+          data-tooltip="１分単位で更新中！ボタンで更新します。"
+          onclick="refreshAll()"
+        >今すぐ更新</button>
       </div>
     </header>
 
@@ -696,7 +857,11 @@
                 <h2 class="panel-title">来場状況</h2>
                 <p class="panel-sub">詳細は来場状況モニター明細へをクリック</p>
               </div>
-              <a class="detail-link" href="https://www.s-yama3.com/MIHON1now.html">
+              <a
+                class="detail-link hover-memo"
+                data-tooltip="来場一覧詳細はコチラ"
+                href="https://www.s-yama3.com/MIHON1now.html"
+              >
                 来場状況モニター明細へ ↗
               </a>
             </div>
@@ -766,7 +931,11 @@
               <h2 class="panel-title">売上実績（合計表・千円単位）</h2>
               <p class="panel-sub">詳細は見本市実績集計明細へをクリック</p>
             </div>
-            <a class="detail-link" href="https://www.s-yama3.com/MIHON1view.html">
+            <a
+              class="detail-link hover-memo"
+              data-tooltip="担当者別集計の確認はコチラ"
+              href="https://www.s-yama3.com/MIHON1view.html"
+            >
               見本市実績集計明細へ ↗
             </a>
           </div>
@@ -806,14 +975,26 @@
           <p class="panel-sub" id="latestArrivalsSub">受付時間が新しい順に最大5件を表示</p>
         </div>
         <div class="panel-actions">
-          <div class="filter-box">
+          <div class="filter-box pc-only-limit">
+            <label for="latestLimitSelect">表示件数:</label>
+            <select id="latestLimitSelect" class="limit-select" onchange="onLatestLimitChange()">
+              <option value="5" selected>最新5件</option>
+              <option value="10">10件</option>
+              <option value="20">20件</option>
+            </select>
+          </div>
+          <div class="filter-box pc-only-staff">
             <label for="staffFilterSelect">営業担当:</label>
             <select id="staffFilterSelect" class="staff-select" onchange="onStaffFilterChange()">
               <option value="">すべて（最新5件）</option>
             </select>
             <button type="button" id="clearStaffFilterBtn" class="btn-clear-filter" onclick="clearStaffFilter()" style="display: none;">解除</button>
           </div>
-          <a class="detail-link" href="https://www.s-yama3.com/MIHON1now.html">
+          <a
+            class="detail-link hover-memo"
+            data-tooltip="来場一覧詳細はコチラ"
+            href="https://www.s-yama3.com/MIHON1now.html"
+          >
             来場状況モニター明細へ ↗
           </a>
         </div>
@@ -866,7 +1047,7 @@
     // =========================================================================
     const NOW_GAS_API_URL = "https://script.google.com/macros/s/AKfycbwun3-kNS5m83MUAdWgGjMP48jV56TlSY2Mha-P1OQEq2fWHWYY_F2NIIKSayv3sjH_/exec";
     const VIEW_GAS_API_URL = "https://script.google.com/macros/s/AKfycby7MNM-OxQoX4lo-1MAkksIl8vUJ2lKJJhQRpwptY1p30048spAeYjgl5EPI3FVEGCD/exec";
-    const REFRESH_INTERVAL_MS = 5000;
+    const REFRESH_INTERVAL_MS = 60000;
     const CHECKPOINT_HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
 
     // MIHON1view 集計行定義
@@ -876,7 +1057,7 @@
       { type: "data", id: "ecl03317", name: "伊藤 彩香" },
       { type: "data", id: "ecl04354", name: "文 赤井沢 ２" },
       { type: "data", id: "ecl07853", name: "仙台文紙 ２" },
-      { type: "sum",  name: "店舗小計", targets: ["ecl00750", "ecl02695", "ecl03317", "ecl04354", "ecl07853"] },
+      { type: "sum",  name: "店舗", idKey: "tenpo_sub", targets: ["ecl00750", "ecl02695", "ecl03317", "ecl04354", "ecl07853"] },
 
       { type: "data", id: "ecl04350", name: "佐川 規人" },
       { type: "data", id: "ecl02088", name: "中川 雅之" },
@@ -885,8 +1066,8 @@
       { type: "data", id: "ecl04352", name: "相模 史信" },
       { type: "data", id: "ecl04621", name: "文 赤井沢" },
       { type: "data", id: "ecl07851", name: "仙台文紙" },
-      { type: "sum",  name: "納品小計", idKey: "nouhin_sub", targets: ["ecl04350", "ecl02088", "ecl00747", "ecl04351", "ecl04352", "ecl04621", "ecl07851"] },
-      { type: "sumKeys", name: "ＲＳ仙台小計", idKey: "rs_sendai", targetKeys: ["nouhin_sub", "店舗小計"] },
+      { type: "sum",  name: "納品", idKey: "nouhin_sub", targets: ["ecl04350", "ecl02088", "ecl00747", "ecl04351", "ecl04352", "ecl04621", "ecl07851"] },
+      { type: "sumKeys", name: "ＲＳ仙台", idKey: "rs_sendai", targetKeys: ["nouhin_sub", "tenpo_sub"] },
 
       { type: "data", id: "ecl02239", name: "浅野 勝寿" },
       { type: "data", id: "ecl02439", name: "内野 正太郎" },
@@ -916,23 +1097,30 @@
       { type: "data", id: "ecl00814", name: "高橋 伸" },
       { type: "data", id: "ecl02446", name: "菅原 修二" },
       { type: "sum",  name: "ＯＳ岩手小計", idKey: "os_iwate", targets: ["ecl00814", "ecl02446"] },
+      { type: "sumKeys", name: "岩手小計", idKey: "iwate_total", targetKeys: ["os_iwate"] },
 
-      { type: "sumKeys", name: "ＲＳ小計", idKey: "rs_total", targetKeys: ["rs_koriyama", "rs_sendai"] },
-      { type: "sumKeys", name: "ＯＳ小計", idKey: "os_total", targetKeys: ["os_sendai", "os_koriyama", "os_iwate"] },
+      { type: "sumKeys", name: "ＲＳ", idKey: "rs_total", targetKeys: ["rs_koriyama", "rs_sendai"] },
+      { type: "sumKeys", name: "ＯＳ", idKey: "os_total", targetKeys: ["os_sendai", "os_koriyama", "os_iwate"] },
       { type: "sumKeys", name: "全社合計", idKey: "all_total", targetKeys: ["rs_total", "os_total"] }
     ];
 
-    // 合計表の表示順定義
+    // 合計表の表示順定義（拠点ブロック[小計あり] → 部門集計[小計なし] → 全社合計）
     const ORDERED_SUMMARY_KEYS = [
+      { key: "tenpo_sub",      label: "└ 店舗小計",     rowClass: "row-sub" },
+      { key: "nouhin_sub",     label: "└ 納品小計",     rowClass: "row-sub" },
       { key: "rs_sendai",      label: "ＲＳ仙台小計", rowClass: "row-rs" },
       { key: "os_sendai",      label: "ＯＳ仙台小計", rowClass: "row-os" },
-      { key: "sendai_total",   label: "仙台小計",     rowClass: "row-area" },
+      { key: "sendai_total",   label: "仙台小計",     rowClass: "row-sendai" },
+
       { key: "rs_koriyama",    label: "ＲＳ郡山小計", rowClass: "row-rs" },
       { key: "os_koriyama",    label: "ＯＳ郡山小計", rowClass: "row-os" },
-      { key: "koriyama_total", label: "郡山小計",     rowClass: "row-area" },
+      { key: "koriyama_total", label: "郡山小計",     rowClass: "row-koriyama" },
+
       { key: "os_iwate",       label: "ＯＳ岩手小計", rowClass: "row-os" },
-      { key: "rs_total",       label: "ＲＳ小計",     rowClass: "row-rs" },
-      { key: "os_total",       label: "ＯＳ小計",     rowClass: "row-os" },
+      { key: "iwate_total",    label: "岩手小計",     rowClass: "row-iwate" },
+
+      { key: "rs_total",       label: "ＲＳ",         rowClass: "row-dept row-dept-first" },
+      { key: "os_total",       label: "ＯＳ",         rowClass: "row-dept" },
       { key: "all_total",      label: "全社合計",     rowClass: "row-all" }
     ];
 
@@ -950,10 +1138,30 @@
     };
 
     let selectedStaff = "";
+    let latestLimit = 5;
     let isFetchingNow = false;
     let viewScriptEl = null;
     let viewTimeoutId = null;
     let viewReqSeq = 0;
+
+    function isPcView() {
+      return window.matchMedia("(min-width: 769px)").matches;
+    }
+
+    function getEffectiveLimit() {
+      return isPcView() ? latestLimit : 5;
+    }
+
+    function getActiveStaffFilter() {
+      return isPcView() ? "" : selectedStaff;
+    }
+
+    function onLatestLimitChange() {
+      const sel = document.getElementById("latestLimitSelect");
+      const val = sel ? Number(sel.value) : 5;
+      latestLimit = [5, 10, 20].includes(val) ? val : 5;
+      renderLatestArrivals();
+    }
 
     function writeLog(targetId, msg) {
       const el = document.getElementById(targetId);
@@ -1051,6 +1259,9 @@
 
     function clearStaffFilter() {
       selectedStaff = "";
+      latestLimit = 5;
+      const limitSel = document.getElementById("latestLimitSelect");
+      if (limitSel) limitSel.value = "5";
       const selectEl = document.getElementById("staffFilterSelect");
       if (selectEl) selectEl.value = "";
       const clearBtn = document.getElementById("clearStaffFilterBtn");
@@ -1135,7 +1346,7 @@
       return String(raw || "").replace(/[^0-9]/g, "");
     }
 
-    function extractArrivals(rows, headers, staffFilter) {
+    function extractArrivals(rows, headers, staffFilter, limit) {
       const todayYmd = getTodayYmd();
       const d1Digits = normalizeDateDigits(headers && headers.date1);
       const d2Digits = normalizeDateDigits(headers && headers.date2);
@@ -1197,7 +1408,7 @@
       });
 
       return {
-        items: staffFilter ? events : events.slice(0, 5),
+        items: staffFilter ? events : events.slice(0, limit),
         totalMatched: events.length,
         matchedToday: Boolean(targetDay),
         todayYmd
@@ -1209,31 +1420,34 @@
       const titleEl = document.getElementById("latestArrivalsTitle");
       const subEl = document.getElementById("latestArrivalsSub");
       const badgeEl = document.getElementById("latestArrivalsCountBadge");
+      const effectiveLimit = getEffectiveLimit();
+      const activeStaff = getActiveStaffFilter();
 
       const { items, totalMatched, matchedToday, todayYmd } = extractArrivals(
         nowState.rows,
         nowState.headers,
-        selectedStaff
+        activeStaff,
+        effectiveLimit
       );
 
-      if (selectedStaff) {
-        titleEl.textContent = `担当者別 来場状況（${selectedStaff}）`;
+      if (activeStaff) {
+        titleEl.textContent = `担当者別 来場状況（${activeStaff}）`;
         badgeEl.textContent = `${totalMatched}件`;
         badgeEl.style.display = "inline-flex";
-        subEl.textContent = `担当「${selectedStaff}」の来場履歴（1日目・2日目・受付時間が新しい順）`;
+        subEl.textContent = `担当「${activeStaff}」の来場履歴（1日目・2日目・受付時間が新しい順）`;
       } else {
-        titleEl.textContent = "当日の最新来場（最新5件）";
+        titleEl.textContent = `当日の最新来場（最新${effectiveLimit}件）`;
         badgeEl.style.display = "none";
         if (matchedToday) {
-          subEl.textContent = `本日（${todayYmd}）の受付時間が新しい順に最大5件を表示`;
+          subEl.textContent = `本日（${todayYmd}）の受付時間が新しい順に最大${effectiveLimit}件を表示`;
         } else {
-          subEl.textContent = `受付時間が新しい順に最大5件を表示（本日日付 ${todayYmd} 一致なしのため全受付対象）`;
+          subEl.textContent = `受付時間が新しい順に最大${effectiveLimit}件を表示（本日日付 ${todayYmd} 一致なしのため全受付対象）`;
         }
       }
 
       if (!items.length) {
-        const emptyMsg = selectedStaff
-          ? `担当「${escapeHtml(selectedStaff)}」の来場レコードはまだありません。`
+        const emptyMsg = activeStaff
+          ? `担当「${escapeHtml(activeStaff)}」の来場レコードはまだありません。`
           : "本日の来場レコードはまだありません。";
         tbody.innerHTML = `
           <tr>
@@ -1261,9 +1475,6 @@
       const mm = String(now.getMinutes()).padStart(2, "0");
       document.getElementById("nowClockText").textContent = `現在時刻: ${hh}:${mm}`;
 
-      document.getElementById("dashD1Title").textContent = formatDayHeading("1日目", nowState.headers.date1, " 累計");
-      document.getElementById("dashD2Title").textContent = formatDayHeading("2日目", nowState.headers.date2, " 累計");
-
       const d1Arrived = nowState.rows.filter(r => Boolean(r.d1Time)).length;
       const d2Arrived = nowState.rows.filter(r => Boolean(r.d2Time)).length;
       document.getElementById("dashRegCount").textContent = `${nowState.rows.length}社`;
@@ -1279,6 +1490,8 @@
       if (!picked) {
         labelEl.textContent = "--:-- 時点";
         tagEl.textContent = "未取得";
+        document.getElementById("dashD1Title").textContent = formatDayHeading("1日目", nowState.headers.date1, " 累計");
+        document.getElementById("dashD2Title").textContent = formatDayHeading("2日目", nowState.headers.date2, " 累計");
         return;
       }
 
@@ -1302,9 +1515,27 @@
         banner.style.borderColor = "#facc15";
       }
 
-      document.getElementById("dashD1Total").textContent = `${item.d1Total}人`;
-      document.getElementById("dashD1Main").textContent = `${item.d1MainSum}人`;
-      document.getElementById("dashD1Sub").textContent = `${item.d1SubSum}人`;
+      // 2日目の集計に0以外の数値が発生しているか判定
+      const hasDay2NonZero =
+        item.d2Total !== 0 ||
+        item.d2MainSum !== 0 ||
+        item.d2SubSum !== 0 ||
+        item.d2ContSum !== 0;
+
+      // 1日目の最終合計値（CHECKPOINT_HOURS の最終時点＝1日目の全体合計）
+      const finalDay1Slot = hourlyRows[hourlyRows.length - 1] || item;
+      const d1Display = hasDay2NonZero ? finalDay1Slot : item;
+
+      document.getElementById("dashD1Title").textContent = formatDayHeading(
+        "1日目",
+        nowState.headers.date1,
+        hasDay2NonZero ? " 合計" : " 累計"
+      );
+      document.getElementById("dashD2Title").textContent = formatDayHeading("2日目", nowState.headers.date2, " 累計");
+
+      document.getElementById("dashD1Total").textContent = `${d1Display.d1Total}人`;
+      document.getElementById("dashD1Main").textContent = `${d1Display.d1MainSum}人`;
+      document.getElementById("dashD1Sub").textContent = `${d1Display.d1SubSum}人`;
 
       document.getElementById("dashD2Total").textContent = `${item.d2Total}人`;
       document.getElementById("dashD2Main").textContent = `${item.d2MainSum}人`;
@@ -1370,18 +1601,28 @@
       return `${((Number(actual) / Number(base)) * 100).toFixed(2)}%`;
     }
 
+    function getRateClass(actual, base) {
+      if (!base || base === 0 || actual === null || actual === undefined) return "";
+      const pct = (Number(actual) / Number(base)) * 100;
+      if (pct >= 100) return "rate-high";
+      if (pct < 80) return "rate-low";
+      return "";
+    }
+
     function renderViewSummaryTable() {
       const tbody = document.getElementById("viewSummaryTableBody");
       tbody.innerHTML = ORDERED_SUMMARY_KEYS.map(item => {
         const d = viewState.summaryMap[item.key] || { target: 0, actual: 0, prevActual: 0 };
+        const achClass = getRateClass(d.actual, d.target);
+        const prevClass = getRateClass(d.actual, d.prevActual);
         return `
           <tr class="${item.rowClass}">
             <td class="label-col">${item.label}</td>
             <td class="num">${formatThousandNum(d.target)}</td>
             <td class="num">${formatThousandNum(d.actual)}</td>
-            <td class="num">${calcRate(d.actual, d.target)}</td>
+            <td class="num ${achClass}">${calcRate(d.actual, d.target)}</td>
             <td class="num">${formatThousandNum(d.prevActual)}</td>
-            <td class="num">${calcRate(d.actual, d.prevActual)}</td>
+            <td class="num ${prevClass}">${calcRate(d.actual, d.prevActual)}</td>
           </tr>
         `;
       }).join("");
