@@ -1971,6 +1971,14 @@
 
           const matchesStaff = !forMobile || matchesMobileStaff(r);
 
+          // スマホで「1日目」「2日目」を指定している場合、その日に予定がない顧客は除外
+          if (forMobile && dayMode === "1" && !hasScheduledDay1(r)) {
+            return false;
+          }
+          if (forMobile && dayMode === "2" && !hasScheduledDay2(r)) {
+            return false;
+          }
+
           const isArrived = isRowArrivedForContext(r, dayMode);
           const matchesFilter =
             currentFilter === "all" ||
