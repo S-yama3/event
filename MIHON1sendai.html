@@ -178,12 +178,80 @@
       margin: 0;
       font-size: 1.05rem;
       font-weight: 700;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
     .panel-sub {
       margin: 2px 0 0;
       font-size: 0.78rem;
       color: var(--muted);
+    }
+
+    .panel-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .filter-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 4px 10px;
+    }
+
+    .filter-box label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #475569;
+      white-space: nowrap;
+    }
+
+    .staff-select {
+      border: none;
+      background: transparent;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text);
+      padding: 2px 4px;
+      cursor: pointer;
+      outline: none;
+      min-width: 140px;
+    }
+
+    .btn-clear-filter {
+      padding: 4px 8px;
+      font-size: 0.75rem;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #475569;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .btn-clear-filter:hover {
+      background: #f1f5f9;
+    }
+
+    .count-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: #eff6ff;
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
     }
 
     .detail-link {
@@ -387,6 +455,16 @@
       font-size: 0.8rem;
     }
 
+    .staff-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: #334155;
+      font-weight: 600;
+      font-size: 0.78rem;
+    }
+
     .day-pill {
       display: inline-block;
       padding: 2px 8px;
@@ -556,6 +634,18 @@
         gap: 8px;
       }
 
+      .panel-actions {
+        justify-content: space-between;
+      }
+
+      .filter-box {
+        flex: 1 1 auto;
+      }
+
+      .staff-select {
+        width: 100%;
+      }
+
       .detail-link {
         justify-content: center;
       }
@@ -705,16 +795,28 @@
       </section>
     </main>
 
-    <!-- 追加：当日の最新来場 5件 -->
-    <section class="panel-full" aria-label="当日の最新来場5件">
+    <!-- 追加：当日の最新来場 5件 / 営業担当別来場状況 -->
+    <section class="panel-full" aria-label="最新来場・担当者別来場状況">
       <div class="panel-head">
         <div>
-          <h2 class="panel-title">当日の最新来場（最新5件）</h2>
+          <h2 class="panel-title">
+            <span id="latestArrivalsTitle">当日の最新来場（最新5件）</span>
+            <span class="count-badge" id="latestArrivalsCountBadge" style="display: none;">0件</span>
+          </h2>
           <p class="panel-sub" id="latestArrivalsSub">受付時間が新しい順に最大5件を表示</p>
         </div>
-        <a class="detail-link" href="https://www.s-yama3.com/MIHON1now.html">
-          来場状況モニター明細へ ↗
-        </a>
+        <div class="panel-actions">
+          <div class="filter-box">
+            <label for="staffFilterSelect">営業担当:</label>
+            <select id="staffFilterSelect" class="staff-select" onchange="onStaffFilterChange()">
+              <option value="">すべて（最新5件）</option>
+            </select>
+            <button type="button" id="clearStaffFilterBtn" class="btn-clear-filter" onclick="clearStaffFilter()" style="display: none;">解除</button>
+          </div>
+          <a class="detail-link" href="https://www.s-yama3.com/MIHON1now.html">
+            来場状況モニター明細へ ↗
+          </a>
+        </div>
       </div>
 
       <div class="table-wrap" style="margin-top: 12px;">
@@ -725,12 +827,13 @@
               <th>区分</th>
               <th>顧客CD</th>
               <th>顧客名</th>
+              <th>営業担当</th>
               <th>人数内訳</th>
             </tr>
           </thead>
           <tbody id="latestArrivalsBody">
             <tr>
-              <td colspan="5" class="center">データを読み込み中...</td>
+              <td colspan="6" class="center">データを読み込み中...</td>
             </tr>
           </tbody>
         </table>
@@ -761,7 +864,7 @@
     // =========================================================================
     // エンドポイント＆更新設定
     // =========================================================================
-    const NOW_GAS_API_URL = "https://script.google.com/macros/s/AKfycbw_IA-ESGaOGOmKSHjuJg4LNf7H8naUi7QIjlknqKyndSjWS7iC-30UzRyK7dsG00KD/exec";
+    const NOW_GAS_API_URL = "https://script.google.com/macros/s/AKfycbwun3-kNS5m83MUAdWgGjMP48jV56TlSY2Mha-P1OQEq2fWHWYY_F2NIIKSayv3sjH_/exec";
     const VIEW_GAS_API_URL = "https://script.google.com/macros/s/AKfycby7MNM-OxQoX4lo-1MAkksIl8vUJ2lKJJhQRpwptY1p30048spAeYjgl5EPI3FVEGCD/exec";
     const REFRESH_INTERVAL_MS = 5000;
     const CHECKPOINT_HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
@@ -846,6 +949,7 @@
       ok: false
     };
 
+    let selectedStaff = "";
     let isFetchingNow = false;
     let viewScriptEl = null;
     let viewTimeoutId = null;
@@ -891,6 +995,67 @@
     function toNum(v) {
       const n = Number(v);
       return Number.isNaN(n) ? 0 : n;
+    }
+
+    // J列（営業担当）の値を取得・正規化
+    function getRowStaff(r) {
+      if (!r || typeof r !== "object") return "";
+      const raw = r.staff ?? r.rep ?? r.tantou ?? r.sales ?? r["営業担当"] ?? r.j ?? "";
+      return String(raw).replace(/\u3000/g, " ").trim().replace(/\s+/g, " ");
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function updateStaffFilterOptions(rows) {
+      const selectEl = document.getElementById("staffFilterSelect");
+      if (!selectEl) return;
+
+      const staffSet = new Set();
+      rows.forEach(r => {
+        const s = getRowStaff(r);
+        if (s) staffSet.add(s);
+      });
+
+      const staffList = Array.from(staffSet).sort((a, b) => a.localeCompare(b, "ja"));
+      const currentVal = selectedStaff;
+
+      let optionsHtml = `<option value="">すべて（最新5件）</option>`;
+      staffList.forEach(s => {
+        const selectedAttr = s === currentVal ? " selected" : "";
+        optionsHtml += `<option value="${escapeHtml(s)}"${selectedAttr}>${escapeHtml(s)}</option>`;
+      });
+
+      if (currentVal && !staffSet.has(currentVal)) {
+        optionsHtml += `<option value="${escapeHtml(currentVal)}" selected>${escapeHtml(currentVal)}</option>`;
+      }
+
+      selectEl.innerHTML = optionsHtml;
+    }
+
+    function onStaffFilterChange() {
+      const selectEl = document.getElementById("staffFilterSelect");
+      selectedStaff = selectEl ? selectEl.value : "";
+      const clearBtn = document.getElementById("clearStaffFilterBtn");
+      if (clearBtn) {
+        clearBtn.style.display = selectedStaff ? "inline-block" : "none";
+      }
+      renderLatestArrivals();
+    }
+
+    function clearStaffFilter() {
+      selectedStaff = "";
+      const selectEl = document.getElementById("staffFilterSelect");
+      if (selectEl) selectEl.value = "";
+      const clearBtn = document.getElementById("clearStaffFilterBtn");
+      if (clearBtn) clearBtn.style.display = "none";
+      renderLatestArrivals();
     }
 
     function getTimeSlotStatus(hour, nowMinutes) {
@@ -970,29 +1135,36 @@
       return String(raw || "").replace(/[^0-9]/g, "");
     }
 
-    function extractLatestFiveArrivals(rows, headers) {
+    function extractArrivals(rows, headers, staffFilter) {
       const todayYmd = getTodayYmd();
       const d1Digits = normalizeDateDigits(headers && headers.date1);
       const d2Digits = normalizeDateDigits(headers && headers.date2);
 
       let targetDay = null;
-      if (d2Digits === todayYmd) targetDay = "d2";
-      else if (d1Digits === todayYmd) targetDay = "d1";
+      if (!staffFilter) {
+        if (d2Digits === todayYmd) targetDay = "d2";
+        else if (d1Digits === todayYmd) targetDay = "d1";
+      }
 
       const events = [];
 
       rows.forEach((r, rowIndex) => {
+        const staffName = getRowStaff(r);
+        if (staffFilter && staffName !== staffFilter) return;
+
         if ((!targetDay || targetDay === "d1") && r.d1Time) {
           const mins = parseTimeToMinutes(r.d1Time);
           if (mins !== null) {
             events.push({
               dayKey: "d1",
+              dayOrder: 1,
               dayLabel: headers && headers.date1 ? `1日目（${headers.date1}）` : "1日目",
               timeStr: String(r.d1Time),
               mins,
               rowIndex,
               code: r.code || "",
               name: r.name || "",
+              staff: staffName,
               detail: `主客: ${toNum(r.d1Main)} / 随行: ${toNum(r.d1Sub)}`
             });
           }
@@ -1003,12 +1175,14 @@
           if (mins !== null) {
             events.push({
               dayKey: "d2",
+              dayOrder: 2,
               dayLabel: headers && headers.date2 ? `2日目（${headers.date2}）` : "2日目",
               timeStr: String(r.d2Time),
               mins,
               rowIndex,
               code: r.code || "",
               name: r.name || "",
+              staff: staffName,
               detail: `主客: ${toNum(r.d2Main)} / 随行: ${toNum(r.d2Sub)} / 連日: ${toNum(r.d2Cont)}`
             });
           }
@@ -1016,13 +1190,15 @@
       });
 
       events.sort((a, b) => {
+        if (staffFilter && b.dayOrder !== a.dayOrder) return b.dayOrder - a.dayOrder;
         if (b.mins !== a.mins) return b.mins - a.mins;
         if (b.timeStr !== a.timeStr) return b.timeStr.localeCompare(a.timeStr, "ja");
         return b.rowIndex - a.rowIndex;
       });
 
       return {
-        items: events.slice(0, 5),
+        items: staffFilter ? events : events.slice(0, 5),
+        totalMatched: events.length,
         matchedToday: Boolean(targetDay),
         todayYmd
       };
@@ -1030,19 +1206,38 @@
 
     function renderLatestArrivals() {
       const tbody = document.getElementById("latestArrivalsBody");
+      const titleEl = document.getElementById("latestArrivalsTitle");
       const subEl = document.getElementById("latestArrivalsSub");
-      const { items, matchedToday, todayYmd } = extractLatestFiveArrivals(nowState.rows, nowState.headers);
+      const badgeEl = document.getElementById("latestArrivalsCountBadge");
 
-      if (matchedToday) {
-        subEl.textContent = `本日（${todayYmd}）の受付時間が新しい順に最大5件を表示`;
+      const { items, totalMatched, matchedToday, todayYmd } = extractArrivals(
+        nowState.rows,
+        nowState.headers,
+        selectedStaff
+      );
+
+      if (selectedStaff) {
+        titleEl.textContent = `担当者別 来場状況（${selectedStaff}）`;
+        badgeEl.textContent = `${totalMatched}件`;
+        badgeEl.style.display = "inline-flex";
+        subEl.textContent = `担当「${selectedStaff}」の来場履歴（1日目・2日目・受付時間が新しい順）`;
       } else {
-        subEl.textContent = `受付時間が新しい順に最大5件を表示（本日日付 ${todayYmd} 一致なしのため全受付対象）`;
+        titleEl.textContent = "当日の最新来場（最新5件）";
+        badgeEl.style.display = "none";
+        if (matchedToday) {
+          subEl.textContent = `本日（${todayYmd}）の受付時間が新しい順に最大5件を表示`;
+        } else {
+          subEl.textContent = `受付時間が新しい順に最大5件を表示（本日日付 ${todayYmd} 一致なしのため全受付対象）`;
+        }
       }
 
       if (!items.length) {
+        const emptyMsg = selectedStaff
+          ? `担当「${escapeHtml(selectedStaff)}」の来場レコードはまだありません。`
+          : "本日の来場レコードはまだありません。";
         tbody.innerHTML = `
           <tr>
-            <td colspan="5" class="center">本日の来場レコードはまだありません。</td>
+            <td colspan="6" class="center">${emptyMsg}</td>
           </tr>
         `;
         return;
@@ -1050,11 +1245,12 @@
 
       tbody.innerHTML = items.map(ev => `
         <tr>
-          <td class="center"><span class="time-badge ${ev.dayKey}">${ev.timeStr}</span></td>
-          <td class="center"><span class="day-pill ${ev.dayKey}">${ev.dayLabel}</span></td>
-          <td class="center"><span class="code-text">${ev.code}</span></td>
-          <td class="label-col">${ev.name}</td>
-          <td>${ev.detail}</td>
+          <td class="center"><span class="time-badge ${ev.dayKey}">${escapeHtml(ev.timeStr)}</span></td>
+          <td class="center"><span class="day-pill ${ev.dayKey}">${escapeHtml(ev.dayLabel)}</span></td>
+          <td class="center"><span class="code-text">${escapeHtml(ev.code)}</span></td>
+          <td class="label-col">${escapeHtml(ev.name)}</td>
+          <td class="center">${ev.staff ? `<span class="staff-badge">${escapeHtml(ev.staff)}</span>` : "-"}</td>
+          <td>${escapeHtml(ev.detail)}</td>
         </tr>
       `).join("");
     }
@@ -1137,6 +1333,8 @@
         nowState.rows = Array.isArray(json.rows) ? json.rows : [];
         nowState.updatedAt = json.updatedAt || new Date().toLocaleTimeString("ja-JP");
         nowState.ok = true;
+
+        updateStaffFilterOptions(nowState.rows);
 
         document.getElementById("nowSourceStatus").textContent = `MIHON1now GAS: 同期済 (${nowState.updatedAt})`;
         document.getElementById("nowDiagJson").textContent = JSON.stringify(json, null, 2);
