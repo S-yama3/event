@@ -1375,7 +1375,7 @@
       <!-- 新規登録クイックバー -->
       <div class="quick-add-bar">
         <strong style="font-size:0.82rem; color:#1e293b;">新規登録:</strong>
-        <input type="text" id="qaCode" placeholder="顧客CD (例: C001)" style="width:110px;" />
+        <input type="text" id="qaCode" placeholder="顧客CD (例: AK3340065)" style="width:130px;" />
         <input type="text" id="qaName" placeholder="顧客名" style="width:170px;" />
         <input type="number" id="qaD1Main" placeholder="1日主客" min="0" style="width:78px;" />
         <input type="number" id="qaD1Sub" placeholder="1日随行" min="0" style="width:78px;" />
@@ -1393,7 +1393,7 @@
           <thead>
             <tr>
               <th style="width:48px;">行</th>
-              <th style="width:120px;">顧客CD</th>
+              <th style="width:130px;">顧客CD</th>
               <th style="min-width:190px;">顧客名</th>
               <th class="sheet-d1" style="width:76px;">1日 主客</th>
               <th class="sheet-d1" style="width:76px;">1日 随行</th>
@@ -1418,7 +1418,7 @@
   </div>
 
   <script>
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbzWweHFcYp04ULAoNXOvlkVm1tzWwMeaDMj6b2KrsfVH_XBPMzDwzJ6E7S5FjR18i-W/exec";
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwUS9y82N8Xpyde7gZ6PErMS5TixxxnqKaLWFd3iGf5ZzZj42wMjSkpgwOPQFAoJLD1/exec";
     const REFRESH_INTERVAL_MS = 5000;
     const CHECKPOINT_HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
     const LOCAL_STORAGE_KEY = "visitor_monitor_rows_v1";
@@ -1866,7 +1866,25 @@
       return d2 || d1 || "";
     }
 
+    /* 顧客CDの先頭2文字（エリアコード）を除いた値でソートするためのキー生成 */
+    function getSortableCodeValue(rawCode) {
+      const str = String(rawCode ?? "").trim();
+      if (!str) return { empty: true, isNum: false, v: "" };
+
+      const stripped = str.length > 2 ? str.slice(2).trim() : str;
+      if (!stripped) return { empty: true, isNum: false, v: "" };
+
+      if (/^\d+$/.test(stripped)) {
+        return { empty: false, isNum: true, v: Number(stripped) };
+      }
+      return { empty: false, isNum: false, v: stripped };
+    }
+
     function normalizeForSort(row, key, type, forMobile) {
+      if (key === "code") {
+        return getSortableCodeValue(row.code);
+      }
+
       if (key === "arrivalTime") {
         const mins = parseTimeToMinutes(getEffectiveArrivalTime(row, forMobile));
         if (mins === null) return { empty: true, v: 0 };
@@ -1896,19 +1914,27 @@
       const av = normalizeForSort(a, key, type, forMobile);
       const bv = normalizeForSort(b, key, type, forMobile);
 
-      if (av.empty && bv.empty) return String(a.code).localeCompare(String(b.code), "ja");
+      if (av.empty && bv.empty) {
+        return String(a.code).localeCompare(String(b.code), "ja", { numeric: true });
+      }
       if (av.empty) return 1;
       if (bv.empty) return -1;
 
       let cmp = 0;
-      if (type === "number" || type === "time") {
+      if (key === "code") {
+        if (av.isNum && bv.isNum) {
+          cmp = av.v - bv.v;
+        } else {
+          cmp = String(av.v).localeCompare(String(bv.v), "ja", { numeric: true });
+        }
+      } else if (type === "number" || type === "time") {
         cmp = av.v - bv.v;
       } else {
         cmp = av.v.localeCompare(bv.v, "ja", { numeric: true });
       }
 
       if (cmp === 0) {
-        return String(a.code).localeCompare(String(b.code), "ja");
+        return String(a.code).localeCompare(String(b.code), "ja", { numeric: true }) * dirFactor;
       }
       return cmp * dirFactor;
     }
@@ -2104,7 +2130,6 @@
       const cardList = document.getElementById("cardList");
       const has1 = hasDayDate("1");
       const has2 = hasDayDate("2");
-      const isAllMode = mobileSelectedDay === "all";
       const isSingleDayMode = mobileSelectedDay === "1" || mobileSelectedDay === "2";
 
       cardList.innerHTML = mobileFiltered.map(r => {
