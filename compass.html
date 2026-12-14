@@ -340,7 +340,7 @@ function changeMonth(direction) {
     const targetYear = targetDate.getFullYear();
     const targetMonth = targetDate.getMonth();
 
-    if (!hasHolidayInMonth(targetYear, targetMonth, cachedHolidays) && !hasHolidayInMonth(targetYear, targetMonth, cachedRedDays)) {
+    if (!(targetYear, targetMonth, cachedHolidays) && !hasHolidayInMonth(targetYear, targetMonth, cachedRedDays)) {
         return;
     }
     calendarDate = targetDate;
@@ -348,10 +348,15 @@ function changeMonth(direction) {
 }
 
 function hasHolidayInMonth(year, month, daysArray) {
-    const lastDay = new Date(year, month + 1, 0).getDate();
-    const mStr = String(month + 1).padStart(2, '0');
+    const baseDate = new Date(year, month, 1);
+    const targetYear = baseDate.getFullYear();
+    const targetMonth = baseDate.getMonth();
+    const lastDay = new Date(targetYear, targetMonth + 1, 0).getDate();
+    const mStr = String(targetMonth + 1).padStart(2, '0');
+
     for (let d = 1; d <= lastDay; d++) {
-        if (daysArray.includes(`${year}${mStr}${String(d).padStart(2, '0')}`)) return true;
+        const ymd = `${targetYear}${mStr}${String(d).padStart(2, '0')}`;
+        if (daysArray.includes(ymd)) return true;
     }
     return false;
 }
