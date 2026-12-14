@@ -237,6 +237,43 @@
       color: #fff;
     }
 
+    /* スマホ専用：日付切替バー（PCでは非表示） */
+    .mobile-day-bar {
+      display: none;
+    }
+
+    .day-btn {
+      flex: 1 1 0;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .day-btn.active[data-day="all"] {
+      background: #1f2937;
+      border-color: #1f2937;
+      color: #fff;
+    }
+
+    .day-btn.active[data-day="1"] {
+      background: var(--d1-accent);
+      border-color: var(--d1-accent);
+      color: #fff;
+    }
+
+    .day-btn.active[data-day="2"] {
+      background: var(--d2-accent);
+      border-color: var(--d2-accent);
+      color: #fff;
+    }
+
     .sort-select {
       padding: 7px 10px;
       border: 1px solid #d1d5db;
@@ -401,7 +438,7 @@
       justify-content: space-between;
       align-items: baseline;
       gap: 8px;
-      margin-bottom: 8px;
+      margin-bottom: 4px;
     }
 
     .card-name {
@@ -409,11 +446,38 @@
       font-weight: 700;
     }
 
+    .card-staff-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .staff-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+
     .card-sections {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
       font-size: 0.83rem;
+    }
+
+    .card-sections.single-day {
+      grid-template-columns: 1fr;
     }
 
     .day-box {
@@ -931,6 +995,13 @@
         padding: 10px;
       }
 
+      .mobile-day-bar {
+        display: flex;
+        gap: 6px;
+        width: 100%;
+        margin-bottom: 4px;
+      }
+
       .summary-grid {
         grid-template-columns: 1fr;
         gap: 8px;
@@ -1007,11 +1078,18 @@
       </div>
 
       <div class="filter-bar">
+        <!-- スマホビュー専用：日付切替ボタン -->
+        <div class="mobile-day-bar" id="mobileDayBar" role="group" aria-label="表示日切替">
+          <button type="button" class="day-btn active" data-day="all" id="btnDayAll" onclick="setMobileDay('all', this)">全</button>
+          <button type="button" class="day-btn" data-day="1" id="btnDay1" onclick="setMobileDay('1', this)">１日目</button>
+          <button type="button" class="day-btn" data-day="2" id="btnDay2" onclick="setMobileDay('2', this)">２日目</button>
+        </div>
+
         <input
           type="text"
           id="keywordInput"
           class="search-input"
-          placeholder="顧客CD または 顧客名で検索..."
+          placeholder="顧客CD・顧客名・担当者で検索..."
           oninput="render()"
         />
         <div class="right-controls">
@@ -1034,7 +1112,7 @@
       </div>
     </header>
 
-    <!-- PC向けテーブル -->
+    <!-- PC向けテーブル（変更なし） -->
     <div class="table-wrap">
       <table>
         <thead>
@@ -1149,7 +1227,7 @@
           type="text"
           id="editorSearchInput"
           class="editor-search"
-          placeholder="編集シート内を検索（顧客CD・顧客名）..."
+          placeholder="編集シート内を検索（顧客CD・顧客名・担当）..."
           oninput="renderEditorGrid()"
         />
         <button type="button" class="btn-add-row" onclick="addNewEditorRow()">＋ 行を追加</button>
@@ -1168,6 +1246,7 @@
         <input type="number" id="qaD2Sub" placeholder="2日随行" min="0" style="width:78px;" />
         <input type="number" id="qaD2Cont" placeholder="2日連日" min="0" style="width:78px;" />
         <input type="text" id="qaD2Time" placeholder="2日時間 (10:15)" style="width:110px;" />
+        <input type="text" id="qaStaff" placeholder="営業担当" style="width:110px;" />
         <button type="button" class="btn-add-row" onclick="quickAddRow()">登録して行追加</button>
       </div>
 
@@ -1185,6 +1264,7 @@
               <th class="sheet-d2" style="width:76px;">2日 随行</th>
               <th class="sheet-d2" style="width:76px;">2日 連日</th>
               <th class="sheet-d2" style="width:115px;">2日 受付時間</th>
+              <th style="width:115px;">営業担当</th>
               <th style="width:72px;">削除</th>
             </tr>
           </thead>
@@ -1210,6 +1290,78 @@
       date1: "",
       date2: ""
     };
+
+    /* ===== スマホビュー専用：日付選択ステート ===== */
+    let mobileSelectedDay = "all"; // "all" | "1" | "2"
+    let hasInitializedMobileDay = false;
+
+    function isMobileView() {
+      return window.innerWidth <= 768 || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    }
+
+    function getTodayYmdJst() {
+      try {
+        const parts = new Intl.DateTimeFormat("ja-JP", {
+          timeZone: "Asia/Tokyo",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit"
+        }).formatToParts(new Date());
+        const y = parts.find(p => p.type === "year")?.value || "";
+        const m = parts.find(p => p.type === "month")?.value || "";
+        const d = parts.find(p => p.type === "day")?.value || "";
+        return `${y}${m}${d}`;
+      } catch (_) {
+        const now = new Date();
+        const pad = n => String(n).padStart(2, "0");
+        return `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+      }
+    }
+
+    function detectTodayDayNumber() {
+      const today = getTodayYmdJst();
+      const d1 = String(sheetDates.date1 || "").replace(/[^0-9]/g, "");
+      const d2 = String(sheetDates.date2 || "").replace(/[^0-9]/g, "");
+      if (d1 && today === d1) return "1";
+      if (d2 && today === d2) return "2";
+      return "all";
+    }
+
+    function applyMobileDayButtonUI() {
+      document.querySelectorAll("#mobileDayBar .day-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.day === mobileSelectedDay);
+      });
+    }
+
+    function updateMobileDayButtonLabels() {
+      const btn1 = document.getElementById("btnDay1");
+      const btn2 = document.getElementById("btnDay2");
+      if (btn1) {
+        btn1.textContent = sheetDates.date1 ? `１日目 (${sheetDates.date1})` : "１日目";
+      }
+      if (btn2) {
+        btn2.textContent = sheetDates.date2 ? `２日目 (${sheetDates.date2})` : "２日目";
+      }
+    }
+
+    function initializeMobileDefaultDayIfNeeded() {
+      if (!isMobileView()) return;
+      if (hasInitializedMobileDay) return;
+      // 日付情報が取得できた時点（または初回取得完了時）で当日を自動選択
+      const detected = detectTodayDayNumber();
+      mobileSelectedDay = detected;
+      hasInitializedMobileDay = true;
+      applyMobileDayButtonUI();
+    }
+
+    function setMobileDay(day, btnEl) {
+      mobileSelectedDay = day;
+      applyMobileDayButtonUI();
+      if (btnEl) {
+        btnEl.blur();
+      }
+      render();
+    }
 
     const sortTypeMap = {
       code: "string",
@@ -1265,7 +1417,8 @@
         d2Main: row.d2Main ?? "",
         d2Sub: row.d2Sub ?? "",
         d2Cont: row.d2Cont ?? "",
-        d2Time: row.d2Time ?? ""
+        d2Time: row.d2Time ?? "",
+        staff: row.staff ?? ""
       };
     }
 
@@ -1279,7 +1432,8 @@
         d2Main: row.d2Main === "" || row.d2Main === null || row.d2Main === undefined ? "" : Number(row.d2Main),
         d2Sub: row.d2Sub === "" || row.d2Sub === null || row.d2Sub === undefined ? "" : Number(row.d2Sub),
         d2Cont: row.d2Cont === "" || row.d2Cont === null || row.d2Cont === undefined ? "" : Number(row.d2Cont),
-        d2Time: String(row.d2Time ?? "").trim()
+        d2Time: String(row.d2Time ?? "").trim(),
+        staff: String(row.staff ?? "").replace(/\u3000/g, " ").trim().replace(/\s+/g, " ")
       };
     }
 
@@ -1294,6 +1448,7 @@
       document.getElementById("thGroupD2").textContent = formatDayHeading("2日目", sheetDates.date2, "");
       document.getElementById("thHourlyD1").textContent = formatDayHeading("1日目", sheetDates.date1, " 累計");
       document.getElementById("thHourlyD2").textContent = formatDayHeading("2日目", sheetDates.date2, " 累計");
+      updateMobileDayButtonLabels();
     }
 
     function setStatus(isError, text) {
@@ -1346,6 +1501,7 @@
           saveCachedRows(visitorRows);
         }
 
+        initializeMobileDefaultDayIfNeeded();
         setStatus(false, `GAS同期済 (${json.updatedAt || formatNowTime()})`);
         render();
       } catch (err) {
@@ -1353,6 +1509,7 @@
         const cached = loadCachedRows();
         if (cached && visitorRows.length === 0) {
           visitorRows = cached.map(r => attachInternalId(r));
+          initializeMobileDefaultDayIfNeeded();
           render();
         }
         setStatus(true, `通信エラー: ${err.message}`);
@@ -1462,16 +1619,26 @@
       return cmp * dirFactor;
     }
 
-    function getFilteredSortedRows() {
+    function isRowArrivedForContext(r, forMobileDay) {
+      if (forMobileDay === "1") return Boolean(r.d1Time);
+      if (forMobileDay === "2") return Boolean(r.d2Time);
+      return Boolean(r.d1Time) || Boolean(r.d2Time);
+    }
+
+    function getFilteredSortedRows(options = {}) {
+      const forMobile = Boolean(options.forMobile);
+      const dayMode = forMobile ? mobileSelectedDay : "all";
       const keyword = document.getElementById("keywordInput").value.trim().toLowerCase();
+
       return visitorRows
         .filter(r => {
           const matchesKeyword =
             !keyword ||
             String(r.code).toLowerCase().includes(keyword) ||
-            String(r.name).toLowerCase().includes(keyword);
+            String(r.name).toLowerCase().includes(keyword) ||
+            String(r.staff || "").toLowerCase().includes(keyword);
 
-          const isArrived = Boolean(r.d1Time) || Boolean(r.d2Time);
+          const isArrived = isRowArrivedForContext(r, dayMode);
           const matchesFilter =
             currentFilter === "all" ||
             (currentFilter === "arrived" && isArrived) ||
@@ -1596,10 +1763,10 @@
       document.getElementById("sumD1").textContent = `${d1Count}社`;
       document.getElementById("sumD2").textContent = `${d2Count}社`;
 
-      const filtered = getFilteredSortedRows();
-
+      /* PCテーブル（変更なし） */
+      const pcFiltered = getFilteredSortedRows({ forMobile: false });
       const tbody = document.getElementById("tableBody");
-      tbody.innerHTML = filtered.map(r => {
+      tbody.innerHTML = pcFiltered.map(r => {
         const rowClass = r.d2Time ? "row-d2" : (r.d1Time ? "row-d1" : "");
         return `
           <tr class="${rowClass}">
@@ -1616,28 +1783,55 @@
         `;
       }).join("");
 
+      /* スマホカード（日付切替・当日初期表示・営業担当対応） */
+      const mobileFiltered = getFilteredSortedRows({ forMobile: true });
       const cardList = document.getElementById("cardList");
-      cardList.innerHTML = filtered.map(r => {
-        const cardClass = r.d2Time ? "arrived-d2" : (r.d1Time ? "arrived-d1" : "");
+      const showDay1 = mobileSelectedDay === "all" || mobileSelectedDay === "1";
+      const showDay2 = mobileSelectedDay === "all" || mobileSelectedDay === "2";
+      const singleDayClass = mobileSelectedDay === "1" || mobileSelectedDay === "2" ? " single-day" : "";
+
+      cardList.innerHTML = mobileFiltered.map(r => {
+        let cardClass = "";
+        if (mobileSelectedDay === "1") {
+          cardClass = r.d1Time ? "arrived-d1" : "";
+        } else if (mobileSelectedDay === "2") {
+          cardClass = r.d2Time ? "arrived-d2" : "";
+        } else {
+          cardClass = r.d2Time ? "arrived-d2" : (r.d1Time ? "arrived-d1" : "");
+        }
+
         const d1Title = sheetDates.date1 ? `1日目 (${sheetDates.date1})` : "1日目";
         const d2Title = sheetDates.date2 ? `2日目 (${sheetDates.date2})` : "2日目";
+        const staffText = r.staff ? `担当: ${escapeHtml(r.staff)}` : "担当: 未設定";
+
+        const d1Html = showDay1 ? `
+          <div class="day-box">
+            <div class="day-box-title">${d1Title}</div>
+            <div>主客: ${fmtNum(r.d1Main)} / 随行: ${fmtNum(r.d1Sub)}</div>
+            <div class="day-meta"><span>受付</span>${fmtTime(r.d1Time, "d1")}</div>
+          </div>
+        ` : "";
+
+        const d2Html = showDay2 ? `
+          <div class="day-box">
+            <div class="day-box-title">${d2Title}</div>
+            <div>主客: ${fmtNum(r.d2Main)} / 随行: ${fmtNum(r.d2Sub)} / 連日: ${fmtNum(r.d2Cont)}</div>
+            <div class="day-meta"><span>受付</span>${fmtTime(r.d2Time, "d2")}</div>
+          </div>
+        ` : "";
+
         return `
           <div class="visitor-card ${cardClass}">
             <div class="card-top">
               <span class="card-name">${escapeHtml(r.name)}</span>
               <span class="code-text">${escapeHtml(r.code)}</span>
             </div>
-            <div class="card-sections">
-              <div class="day-box">
-                <div class="day-box-title">${d1Title}</div>
-                <div>主客: ${fmtNum(r.d1Main)} / 随行: ${fmtNum(r.d1Sub)}</div>
-                <div class="day-meta"><span>受付</span>${fmtTime(r.d1Time, "d1")}</div>
-              </div>
-              <div class="day-box">
-                <div class="day-box-title">${d2Title}</div>
-                <div>主客: ${fmtNum(r.d2Main)} / 随行: ${fmtNum(r.d2Sub)} / 連日: ${fmtNum(r.d2Cont)}</div>
-                <div class="day-meta"><span>受付</span>${fmtTime(r.d2Time, "d2")}</div>
-              </div>
+            <div class="card-staff-row">
+              <span class="staff-badge">${staffText}</span>
+            </div>
+            <div class="card-sections${singleDayClass}">
+              ${d1Html}
+              ${d2Html}
             </div>
           </div>
         `;
@@ -1706,7 +1900,8 @@
           if (!q) return true;
           return (
             String(row.code ?? "").toLowerCase().includes(q) ||
-            String(row.name ?? "").toLowerCase().includes(q)
+            String(row.name ?? "").toLowerCase().includes(q) ||
+            String(row.staff ?? "").toLowerCase().includes(q)
           );
         });
 
@@ -1727,6 +1922,7 @@
             <td><input type="number" min="0" class="cell-input center mono" value="${escapeHtml(row.d2Sub)}" data-idx="${idx}" data-field="d2Sub" data-type="number" onchange="onCellChange(this)" onkeydown="onCellKeyDown(event, this)" /></td>
             <td><input type="number" min="0" class="cell-input center mono" value="${escapeHtml(row.d2Cont)}" data-idx="${idx}" data-field="d2Cont" data-type="number" onchange="onCellChange(this)" onkeydown="onCellKeyDown(event, this)" /></td>
             <td><input type="text" class="cell-input center mono" placeholder="HH:MM" value="${escapeHtml(row.d2Time)}" data-idx="${idx}" data-field="d2Time" onchange="onCellChange(this)" onkeydown="onCellKeyDown(event, this)" /></td>
+            <td><input type="text" class="cell-input" value="${escapeHtml(row.staff)}" data-idx="${idx}" data-field="staff" onchange="onCellChange(this)" onkeydown="onCellKeyDown(event, this)" /></td>
             <td style="text-align:center;"><button type="button" class="del-row-btn" onclick="deleteEditorRow(${idx})">削除</button></td>
           </tr>
         `;
@@ -1759,7 +1955,7 @@
     }
 
     function onCellKeyDown(e, inputEl) {
-      const colOrder = ["code", "name", "d1Main", "d1Sub", "d1Time", "d2Main", "d2Sub", "d2Cont", "d2Time"];
+      const colOrder = ["code", "name", "d1Main", "d1Sub", "d1Time", "d2Main", "d2Sub", "d2Cont", "d2Time", "staff"];
       const idx = Number(inputEl.dataset.idx);
       const field = inputEl.dataset.field;
       const colIdx = colOrder.indexOf(field);
@@ -1811,7 +2007,8 @@
         d2Main: "",
         d2Sub: "",
         d2Cont: "",
-        d2Time: ""
+        d2Time: "",
+        staff: ""
       });
       draftRows.push(newRow);
       markEditorDirty();
@@ -1834,6 +2031,7 @@
       const d2SubEl = document.getElementById("qaD2Sub");
       const d2ContEl = document.getElementById("qaD2Cont");
       const d2TimeEl = document.getElementById("qaD2Time");
+      const staffEl = document.getElementById("qaStaff");
 
       const code = codeEl.value.trim();
       const name = nameEl.value.trim();
@@ -1853,7 +2051,8 @@
         d2Main: d2MainEl.value === "" ? "" : Math.max(0, Number(d2MainEl.value)),
         d2Sub: d2SubEl.value === "" ? "" : Math.max(0, Number(d2SubEl.value)),
         d2Cont: d2ContEl.value === "" ? "" : Math.max(0, Number(d2ContEl.value)),
-        d2Time: d2TimeEl.value.trim()
+        d2Time: d2TimeEl.value.trim(),
+        staff: staffEl.value.trim()
       }));
 
       codeEl.value = "";
@@ -1865,6 +2064,7 @@
       d2SubEl.value = "";
       d2ContEl.value = "";
       d2TimeEl.value = "";
+      staffEl.value = "";
 
       markEditorDirty();
       renderEditorGrid();
@@ -2022,7 +2222,7 @@
           });
         });
 
-        const listRows = getFilteredSortedRows();
+        const listRows = getFilteredSortedRows({ forMobile: false });
         listRows.forEach(r => {
           const addedRow = wsList.addRow([
             r.code,
@@ -2181,8 +2381,16 @@
       }
     }
 
+    window.addEventListener("resize", () => {
+      if (isMobileView() && !hasInitializedMobileDay) {
+        initializeMobileDefaultDayIfNeeded();
+      }
+      render();
+    });
+
     toggleHourlySection(false);
     updateDateLabels();
+    initializeMobileDefaultDayIfNeeded();
     syncSortUI(sortState.key, sortTypeMap[sortState.key]);
     render();
     fetchFromGas();
