@@ -279,6 +279,10 @@
       transition: all 0.15s ease;
     }
 
+    .day-btn.hidden-day {
+      display: none;
+    }
+
     .day-btn.active[data-day="all"] {
       background: #1f2937;
       border-color: #1f2937;
@@ -422,6 +426,17 @@
       border: 1px solid #bfdbfe;
     }
 
+    .unvisited-badge {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: #f1f5f9;
+      color: #64748b;
+      border: 1px solid #e2e8f0;
+    }
+
     .dash {
       color: #cbd5e1;
     }
@@ -442,9 +457,9 @@
     .visitor-card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 10px;
+      border-radius: 10px;
+      padding: 9px 11px;
+      margin-bottom: 7px;
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
     }
 
@@ -459,69 +474,97 @@
     .card-top {
       display: flex;
       justify-content: space-between;
-      align-items: baseline;
-      gap: 8px;
+      align-items: center;
+      gap: 6px;
       margin-bottom: 4px;
     }
 
-    .card-name {
-      font-size: 1rem;
-      font-weight: 700;
-    }
-
-    .card-staff-row {
+    .card-title-group {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin-bottom: 8px;
+      gap: 6px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .card-name {
+      font-size: 0.94rem;
+      font-weight: 700;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .staff-badge {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
       background: #f1f5f9;
       color: #334155;
       border: 1px solid #cbd5e1;
       border-radius: 999px;
-      padding: 2px 8px;
-      font-size: 0.76rem;
+      padding: 1px 7px;
+      font-size: 0.72rem;
       font-weight: 600;
+      line-height: 1.3;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .card-sections {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      font-size: 0.83rem;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      font-size: 0.78rem;
+      line-height: 1.3;
     }
 
     .card-sections.single-day {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .day-box {
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
+      border-radius: 7px;
+      padding: 5px 8px;
       background: #fafafa;
+      min-width: 0;
+    }
+
+    .day-box.slot-d1 {
+      grid-column: 1;
+    }
+
+    .day-box.slot-d2 {
+      grid-column: 2;
+    }
+
+    .card-sections.single-day .day-box.slot-d1,
+    .card-sections.single-day .day-box.slot-d2 {
+      grid-column: 1;
+    }
+
+    .day-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 2px;
     }
 
     .day-box-title {
       font-weight: 700;
-      font-size: 0.78rem;
-      margin-bottom: 4px;
+      font-size: 0.73rem;
       color: var(--muted);
+      white-space: nowrap;
     }
 
-    .day-meta {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 4px;
+    .day-counts {
+      font-size: 0.76rem;
+      color: #334155;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     /* 最下部：1時間ごとの列別累計（折りたたみ対応） */
@@ -1015,37 +1058,86 @@
 
     @media (max-width: 768px) {
       body {
-        padding: 10px;
+        padding: 8px;
+      }
+
+      .top-header {
+        padding: 10px 12px;
+        margin-bottom: 8px;
+      }
+
+      .title-row {
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+
+      .title-row h1 {
+        font-size: 1.05rem;
+      }
+
+      .edit-btn,
+      .excel-btn {
+        padding: 5px 10px;
+        font-size: 0.78rem;
       }
 
       .mobile-day-bar {
-        display: flex;
+        display: flex !important;
+        gap: 5px;
+        width: 100%;
+      }
+
+      .day-btn {
+        padding: 6px 8px;
+        font-size: 0.8rem;
+      }
+
+      .mobile-staff-wrap {
+        display: flex !important;
+        align-items: center;
         gap: 6px;
         width: 100%;
       }
 
-      .mobile-staff-wrap {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        width: 100%;
+      .mobile-staff-select {
+        padding: 6px 10px;
+        font-size: 0.84rem;
+      }
+
+      .search-input {
+        padding: 7px 10px;
+        font-size: 0.86rem;
+      }
+
+      .filter-btn,
+      .sort-select {
+        padding: 5px 9px;
+        font-size: 0.78rem;
       }
 
       .summary-grid {
-        grid-template-columns: 1fr;
-        gap: 8px;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        margin-bottom: 8px;
       }
 
       .summary-box {
         display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 10px 14px;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+        padding: 6px 8px;
+      }
+
+      .summary-label {
+        font-size: 0.68rem;
+        line-height: 1.2;
       }
 
       .summary-value {
-        margin-top: 0;
-        font-size: 1.15rem;
+        margin-top: 1px;
+        font-size: 0.98rem;
+        line-height: 1.2;
       }
 
       .table-wrap {
@@ -1056,18 +1148,29 @@
         display: block;
       }
 
+      .day-box-header {
+        margin-bottom: 0;
+      }
+
+      /* スマホビューでは来場人数レコードを非表示 */
+      .day-counts {
+        display: none !important;
+      }
+
+      .card-sections .time-badge,
+      .card-sections .unvisited-badge {
+        padding: 1px 5px;
+        font-size: 0.72rem;
+        line-height: 1.25;
+      }
+
+      /* スマホビューでは時間帯別集計を非表示 */
       .hourly-section {
-        padding: 12px 14px;
+        display: none !important;
       }
 
       .editor-modal {
         max-height: 96vh;
-      }
-    }
-
-    @media (max-width: 480px) {
-      .card-sections {
-        grid-template-columns: 1fr;
       }
     }
   </style>
@@ -1147,7 +1250,7 @@
       </div>
     </header>
 
-    <!-- PC向けテーブル（変更なし） -->
+    <!-- PC向けテーブル -->
     <div class="table-wrap">
       <table>
         <thead>
@@ -1192,7 +1295,7 @@
     <!-- スマホ向けカード -->
     <div class="card-list" id="cardList"></div>
 
-    <!-- リスト最下部：1時間ごとの列別累計（初期折りたたみ） -->
+    <!-- リスト最下部：1時間ごとの列別累計（初期折りたたみ・スマホでは非表示） -->
     <section class="hourly-section collapsed" id="hourlySection" aria-label="1時間ごとの列別累計">
       <button
         type="button"
@@ -1315,7 +1418,7 @@
   </div>
 
   <script>
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbw_IA-ESGaOGOmKSHjuJg4LNf7H8naUi7QIjlknqKyndSjWS7iC-30UzRyK7dsG00KD/exec";
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbzWweHFcYp04ULAoNXOvlkVm1tzWwMeaDMj6b2KrsfVH_XBPMzDwzJ6E7S5FjR18i-W/exec";
     const REFRESH_INTERVAL_MS = 5000;
     const CHECKPOINT_HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
     const LOCAL_STORAGE_KEY = "visitor_monitor_rows_v1";
@@ -1330,6 +1433,45 @@
     let mobileSelectedDay = "all"; // "all" | "1" | "2"
     let hasInitializedMobileDay = false;
     let mobileSelectedStaff = ""; // "" = すべての担当者
+
+    function hasDayDate(dayNum) {
+      const raw = dayNum === "1" ? sheetDates.date1 : sheetDates.date2;
+      return String(raw ?? "").trim() !== "";
+    }
+
+    function hasAnyValue(v) {
+      return v !== "" && v !== null && v !== undefined && String(v).trim() !== "";
+    }
+
+    /* その日に来場予定があるか（主客・随行・連日・受付時間のいずれかに値があれば予定ありと判定） */
+    function hasScheduledDay1(row) {
+      return (
+        hasAnyValue(row.d1Main) ||
+        hasAnyValue(row.d1Sub) ||
+        hasAnyValue(row.d1Time)
+      );
+    }
+
+    function hasScheduledDay2(row) {
+      return (
+        hasAnyValue(row.d2Main) ||
+        hasAnyValue(row.d2Sub) ||
+        hasAnyValue(row.d2Cont) ||
+        hasAnyValue(row.d2Time)
+      );
+    }
+
+    function normalizeStaffText(val) {
+      if (val === "" || val === null || val === undefined) return "";
+      return String(val).replace(/\u3000/g, " ").trim().replace(/\s+/g, " ");
+    }
+
+    function extractStaffFromRow(r) {
+      if (!r || typeof r !== "object") return "";
+      return normalizeStaffText(
+        r.staff ?? r.rep ?? r.tantou ?? r["営業担当"] ?? r["担当者"] ?? ""
+      );
+    }
 
     function isMobileView() {
       return window.innerWidth <= 768 || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
@@ -1356,14 +1498,26 @@
 
     function detectTodayDayNumber() {
       const today = getTodayYmdJst();
-      const d1 = String(sheetDates.date1 || "").replace(/[^0-9]/g, "");
-      const d2 = String(sheetDates.date2 || "").replace(/[^0-9]/g, "");
+      const d1 = hasDayDate("1") ? String(sheetDates.date1 || "").replace(/[^0-9]/g, "") : "";
+      const d2 = hasDayDate("2") ? String(sheetDates.date2 || "").replace(/[^0-9]/g, "") : "";
       if (d1 && today === d1) return "1";
       if (d2 && today === d2) return "2";
       return "all";
     }
 
     function applyMobileDayButtonUI() {
+      const has1 = hasDayDate("1");
+      const has2 = hasDayDate("2");
+
+      const btn1 = document.getElementById("btnDay1");
+      const btn2 = document.getElementById("btnDay2");
+      if (btn1) btn1.classList.toggle("hidden-day", !has1);
+      if (btn2) btn2.classList.toggle("hidden-day", !has2);
+
+      if ((mobileSelectedDay === "1" && !has1) || (mobileSelectedDay === "2" && !has2)) {
+        mobileSelectedDay = "all";
+      }
+
       document.querySelectorAll("#mobileDayBar .day-btn").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.day === mobileSelectedDay);
       });
@@ -1372,24 +1526,31 @@
     function updateMobileDayButtonLabels() {
       const btn1 = document.getElementById("btnDay1");
       const btn2 = document.getElementById("btnDay2");
+      const d1 = String(sheetDates.date1 ?? "").trim();
+      const d2 = String(sheetDates.date2 ?? "").trim();
       if (btn1) {
-        btn1.textContent = sheetDates.date1 ? `１日目 (${sheetDates.date1})` : "１日目";
+        btn1.textContent = d1 ? `1日目 (${d1})` : "1日目";
       }
       if (btn2) {
-        btn2.textContent = sheetDates.date2 ? `２日目 (${sheetDates.date2})` : "２日目";
+        btn2.textContent = d2 ? `2日目 (${d2})` : "2日目";
       }
+      applyMobileDayButtonUI();
     }
 
     function initializeMobileDefaultDayIfNeeded() {
       if (!isMobileView()) return;
-      if (hasInitializedMobileDay) return;
-      const detected = detectTodayDayNumber();
-      mobileSelectedDay = detected;
+      if (hasInitializedMobileDay) {
+        applyMobileDayButtonUI();
+        return;
+      }
+      mobileSelectedDay = detectTodayDayNumber();
       hasInitializedMobileDay = true;
       applyMobileDayButtonUI();
     }
 
     function setMobileDay(day, btnEl) {
+      if (day === "1" && !hasDayDate("1")) return;
+      if (day === "2" && !hasDayDate("2")) return;
       mobileSelectedDay = day;
       applyMobileDayButtonUI();
       if (btnEl) {
@@ -1406,7 +1567,7 @@
       let hasUnassigned = false;
 
       visitorRows.forEach(r => {
-        const s = String(r.staff ?? "").replace(/\u3000/g, " ").trim().replace(/\s+/g, " ");
+        const s = normalizeStaffText(r.staff);
         if (s) {
           staffSet.add(s);
         } else {
@@ -1496,7 +1657,7 @@
         d2Sub: row.d2Sub ?? "",
         d2Cont: row.d2Cont ?? "",
         d2Time: row.d2Time ?? "",
-        staff: row.staff ?? ""
+        staff: extractStaffFromRow(row)
       };
     }
 
@@ -1511,8 +1672,36 @@
         d2Sub: row.d2Sub === "" || row.d2Sub === null || row.d2Sub === undefined ? "" : Number(row.d2Sub),
         d2Cont: row.d2Cont === "" || row.d2Cont === null || row.d2Cont === undefined ? "" : Number(row.d2Cont),
         d2Time: String(row.d2Time ?? "").trim(),
-        staff: String(row.staff ?? "").replace(/\u3000/g, " ").trim().replace(/\s+/g, " ")
+        staff: extractStaffFromRow(row)
       };
+    }
+
+    function mergeStaffFallback(incomingRows) {
+      const incomingHasAnyStaff = incomingRows.some(r => extractStaffFromRow(r) !== "");
+      if (incomingHasAnyStaff) {
+        return incomingRows.map(r => attachInternalId({ ...r, staff: extractStaffFromRow(r) }));
+      }
+
+      const fallbackMap = new Map();
+      visitorRows.forEach(r => {
+        const key = String(r.code ?? "").trim().toUpperCase();
+        const st = extractStaffFromRow(r);
+        if (key && st) fallbackMap.set(key, st);
+      });
+      const cached = loadCachedRows();
+      if (Array.isArray(cached)) {
+        cached.forEach(r => {
+          const key = String(r.code ?? "").trim().toUpperCase();
+          const st = extractStaffFromRow(r);
+          if (key && st && !fallbackMap.has(key)) fallbackMap.set(key, st);
+        });
+      }
+
+      return incomingRows.map(r => {
+        const key = String(r.code ?? "").trim().toUpperCase();
+        const st = extractStaffFromRow(r) || fallbackMap.get(key) || "";
+        return attachInternalId({ ...r, staff: st });
+      });
     }
 
     function formatDayHeading(prefix, rawDate, suffix) {
@@ -1570,12 +1759,12 @@
         if (json.status !== "ok") throw new Error(json.message || "取得エラー");
 
         if (json.headers) {
-          sheetDates.date1 = json.headers.date1 || "";
-          sheetDates.date2 = json.headers.date2 || "";
+          sheetDates.date1 = String(json.headers.date1 ?? "").trim();
+          sheetDates.date2 = String(json.headers.date2 ?? "").trim();
           updateDateLabels();
         }
         if (Array.isArray(json.rows)) {
-          visitorRows = json.rows.map(r => attachInternalId(r));
+          visitorRows = mergeStaffFallback(json.rows);
           saveCachedRows(visitorRows);
         }
 
@@ -1659,7 +1848,6 @@
       return Number.isNaN(n) ? 0 : n;
     }
 
-    /* 選択中の日付・ビューに応じた受付時間を返す（1つに統合された「受付時間」ソート用） */
     function getEffectiveArrivalTime(row, forMobile) {
       const d1 = String(row.d1Time ?? "").trim();
       const d2 = String(row.d2Time ?? "").trim();
@@ -1668,7 +1856,6 @@
         if (mobileSelectedDay === "1") return d1;
         if (mobileSelectedDay === "2") return d2;
       }
-      // 「全」またはPCソート時は、2日目があれば2日目、なければ1日目（または両方ある場合は遅い方/最新）
       if (d2 && d1) {
         const m1 = parseTimeToMinutes(d1);
         const m2 = parseTimeToMinutes(d2);
@@ -1729,12 +1916,15 @@
     function isRowArrivedForContext(r, forMobileDay) {
       if (forMobileDay === "1") return Boolean(r.d1Time);
       if (forMobileDay === "2") return Boolean(r.d2Time);
-      return Boolean(r.d1Time) || Boolean(r.d2Time);
+      const has1 = hasDayDate("1");
+      const has2 = hasDayDate("2");
+      if (!has1 && !has2) return Boolean(r.d1Time) || Boolean(r.d2Time);
+      return (has1 && Boolean(r.d1Time)) || (has2 && Boolean(r.d2Time));
     }
 
     function matchesMobileStaff(r) {
       if (!mobileSelectedStaff) return true;
-      const rowStaff = String(r.staff ?? "").replace(/\u3000/g, " ").trim().replace(/\s+/g, " ");
+      const rowStaff = normalizeStaffText(r.staff);
       if (mobileSelectedStaff === "__UNASSIGNED__") {
         return rowStaff === "";
       }
@@ -1748,13 +1938,11 @@
 
       return visitorRows
         .filter(r => {
-          /* 名前・コード検索は顧客（顧客CD・顧客名）のみ */
           const matchesKeyword =
             !keyword ||
             String(r.code).toLowerCase().includes(keyword) ||
             String(r.name).toLowerCase().includes(keyword);
 
-          /* スマホビューのみ担当者プルダウンでの絞り込みを適用 */
           const matchesStaff = !forMobile || matchesMobileStaff(r);
 
           const isArrived = isRowArrivedForContext(r, dayMode);
@@ -1831,6 +2019,12 @@
       return `<span class="time-badge ${dayClass}">${t}</span>`;
     }
 
+    function fmtMobileTime(t, dayClass) {
+      const trimmed = String(t ?? "").trim();
+      if (!trimmed) return '<span class="unvisited-badge">未来場</span>';
+      return `<span class="time-badge ${dayClass}">${escapeHtml(trimmed)}</span>`;
+    }
+
     function escapeHtml(str) {
       return String(str ?? "")
         .replace(/&/g, "&amp;")
@@ -1876,13 +2070,16 @@
     }
 
     function render() {
+      syncMobileStaffOptions();
+      applyMobileDayButtonUI();
+
       const d1Count = visitorRows.filter(r => Boolean(r.d1Time)).length;
       const d2Count = visitorRows.filter(r => Boolean(r.d2Time)).length;
       document.getElementById("sumTotal").textContent = `${visitorRows.length}社`;
       document.getElementById("sumD1").textContent = `${d1Count}社`;
       document.getElementById("sumD2").textContent = `${d2Count}社`;
 
-      /* PCテーブル（変更なし） */
+      /* PCテーブル */
       const pcFiltered = getFilteredSortedRows({ forMobile: false });
       const tbody = document.getElementById("tableBody");
       tbody.innerHTML = pcFiltered.map(r => {
@@ -1902,12 +2099,13 @@
         `;
       }).join("");
 
-      /* スマホカード（日付切替・当日初期表示・担当者選択・営業担当表示） */
+      /* スマホカード */
       const mobileFiltered = getFilteredSortedRows({ forMobile: true });
       const cardList = document.getElementById("cardList");
-      const showDay1 = mobileSelectedDay === "all" || mobileSelectedDay === "1";
-      const showDay2 = mobileSelectedDay === "all" || mobileSelectedDay === "2";
-      const singleDayClass = mobileSelectedDay === "1" || mobileSelectedDay === "2" ? " single-day" : "";
+      const has1 = hasDayDate("1");
+      const has2 = hasDayDate("2");
+      const isAllMode = mobileSelectedDay === "all";
+      const isSingleDayMode = mobileSelectedDay === "1" || mobileSelectedDay === "2";
 
       cardList.innerHTML = mobileFiltered.map(r => {
         let cardClass = "";
@@ -1916,42 +2114,66 @@
         } else if (mobileSelectedDay === "2") {
           cardClass = r.d2Time ? "arrived-d2" : "";
         } else {
-          cardClass = r.d2Time ? "arrived-d2" : (r.d1Time ? "arrived-d1" : "");
+          if (has2 && r.d2Time) cardClass = "arrived-d2";
+          else if (has1 && r.d1Time) cardClass = "arrived-d1";
+          else if (!has1 && !has2) cardClass = r.d2Time ? "arrived-d2" : (r.d1Time ? "arrived-d1" : "");
         }
 
-        const d1Title = sheetDates.date1 ? `1日目 (${sheetDates.date1})` : "1日目";
-        const d2Title = sheetDates.date2 ? `2日目 (${sheetDates.date2})` : "2日目";
-        const staffText = r.staff ? `担当: ${escapeHtml(r.staff)}` : "担当: 未設定";
+        const staffName = normalizeStaffText(r.staff);
+        const staffText = staffName ? `担当: ${escapeHtml(staffName)}` : "担当: 未設定";
 
-        const d1Html = showDay1 ? `
-          <div class="day-box">
-            <div class="day-box-title">${d1Title}</div>
-            <div>主客: ${fmtNum(r.d1Main)} / 随行: ${fmtNum(r.d1Sub)}</div>
-            <div class="day-meta"><span>受付</span>${fmtTime(r.d1Time, "d1")}</div>
+        const sched1 = hasScheduledDay1(r);
+        const sched2 = hasScheduledDay2(r);
+
+        let showD1 = false;
+        let showD2 = false;
+
+        if (mobileSelectedDay === "1") {
+          showD1 = has1;
+        } else if (mobileSelectedDay === "2") {
+          showD2 = has2;
+        } else {
+          // 「全」選択時：日付が設定され、かつその日に予定がある場合のみ表示
+          showD1 = has1 && sched1;
+          showD2 = has2 && sched2;
+        }
+
+        const singleDayClass = (isSingleDayMode || (showD1 && !showD2) || (!showD1 && showD2)) ? " single-day" : "";
+
+        const d1Html = showD1 ? `
+          <div class="day-box slot-d1">
+            <div class="day-box-header">
+              <span class="day-box-title">1日目 (${escapeHtml(String(sheetDates.date1).trim())})</span>
+              ${fmtMobileTime(r.d1Time, "d1")}
+            </div>
+            <div class="day-counts">主客 ${fmtNum(r.d1Main)} / 随行 ${fmtNum(r.d1Sub)}</div>
           </div>
         ` : "";
 
-        const d2Html = showDay2 ? `
-          <div class="day-box">
-            <div class="day-box-title">${d2Title}</div>
-            <div>主客: ${fmtNum(r.d2Main)} / 随行: ${fmtNum(r.d2Sub)} / 連日: ${fmtNum(r.d2Cont)}</div>
-            <div class="day-meta"><span>受付</span>${fmtTime(r.d2Time, "d2")}</div>
+        const d2Html = showD2 ? `
+          <div class="day-box slot-d2">
+            <div class="day-box-header">
+              <span class="day-box-title">2日目 (${escapeHtml(String(sheetDates.date2).trim())})</span>
+              ${fmtMobileTime(r.d2Time, "d2")}
+            </div>
+            <div class="day-counts">主客 ${fmtNum(r.d2Main)} / 随行 ${fmtNum(r.d2Sub)} / 連日 ${fmtNum(r.d2Cont)}</div>
           </div>
         ` : "";
+
+        const sectionsHtml = (d1Html || d2Html)
+          ? `<div class="card-sections${singleDayClass}">${d1Html}${d2Html}</div>`
+          : "";
 
         return `
           <div class="visitor-card ${cardClass}">
             <div class="card-top">
-              <span class="card-name">${escapeHtml(r.name)}</span>
+              <div class="card-title-group">
+                <span class="card-name">${escapeHtml(r.name)}</span>
+                <span class="staff-badge">${staffText}</span>
+              </div>
               <span class="code-text">${escapeHtml(r.code)}</span>
             </div>
-            <div class="card-staff-row">
-              <span class="staff-badge">${staffText}</span>
-            </div>
-            <div class="card-sections${singleDayClass}">
-              ${d1Html}
-              ${d2Html}
-            </div>
+            ${sectionsHtml}
           </div>
         `;
       }).join("");
