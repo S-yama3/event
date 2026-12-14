@@ -1093,7 +1093,7 @@
 
       <div class="summary-grid">
         <div class="summary-box">
-          <span class="summary-label">登録顧客数</span>
+          <span class="summary-label">登録得意先数</span>
           <span class="summary-value" id="sumTotal">-</span>
         </div>
         <div class="summary-box d1">
@@ -1126,7 +1126,7 @@
           type="text"
           id="keywordInput"
           class="search-input"
-          placeholder="顧客CD または 顧客名で検索..."
+          placeholder="得意先CD または 得意先名で検索..."
           oninput="render()"
         />
         <div class="right-controls">
@@ -1136,10 +1136,10 @@
             <button type="button" class="filter-btn" data-filter="unarrived" onclick="setFilter('unarrived', this)">未受付</button>
           </div>
           <select id="sortSelect" class="sort-select" aria-label="並び替え" onchange="handleSelectSort(this.value)">
-            <option value="code:asc">並び順: 顧客CD (昇順)</option>
-            <option value="code:desc">並び順: 顧客CD (降順)</option>
-            <option value="name:asc">並び順: 顧客名 (昇順)</option>
-            <option value="name:desc">並び順: 顧客名 (降順)</option>
+            <option value="code:asc">並び順: 得意先CD (昇順)</option>
+            <option value="code:desc">並び順: 得意先CD (降順)</option>
+            <option value="name:asc">並び順: 得意先名 (昇順)</option>
+            <option value="name:desc">並び順: 得意先名 (降順)</option>
             <option value="d1Time:asc">並び順: 1日目 受付時間 (早い順)</option>
             <option value="d1Time:desc">並び順: 1日目 受付時間 (遅い順)</option>
             <option value="d2Time:asc">並び順: 2日目 受付時間 (早い順)</option>
@@ -1155,10 +1155,10 @@
         <thead>
           <tr>
             <th rowspan="2" class="sortable" data-sort-key="code" data-sort-type="string" onclick="toggleSort('code', 'string')">
-              <button type="button" class="sort-btn">顧客CD <span class="sort-indicator" id="ind-code">▲▼</span></button>
+              <button type="button" class="sort-btn">得意先CD <span class="sort-indicator" id="ind-code">▲▼</span></button>
             </th>
             <th rowspan="2" class="sortable" data-sort-key="name" data-sort-type="string" onclick="toggleSort('name', 'string')">
-              <button type="button" class="sort-btn">顧客名 <span class="sort-indicator" id="ind-name">▲▼</span></button>
+              <button type="button" class="sort-btn">得意先名 <span class="sort-indicator" id="ind-name">▲▼</span></button>
             </th>
             <th colspan="3" class="th-d1" id="thGroupD1">1日目</th>
             <th colspan="4" class="th-d2" id="thGroupD2">2日目</th>
@@ -1264,7 +1264,7 @@
           type="text"
           id="editorSearchInput"
           class="editor-search"
-          placeholder="編集シート内を検索（顧客CD・顧客名・担当）..."
+          placeholder="編集シート内を検索（得意先CD・得意先名・担当）..."
           oninput="renderEditorGrid()"
         />
         <button type="button" class="btn-add-row" onclick="addNewEditorRow()">＋ 行を追加</button>
@@ -1274,8 +1274,8 @@
       <!-- 新規登録クイックバー -->
       <div class="quick-add-bar">
         <strong style="font-size:0.82rem; color:#1e293b;">新規登録:</strong>
-        <input type="text" id="qaCode" placeholder="顧客CD (例: C001)" style="width:110px;" />
-        <input type="text" id="qaName" placeholder="顧客名" style="width:170px;" />
+        <input type="text" id="qaCode" placeholder="得意先CD (例: C001)" style="width:110px;" />
+        <input type="text" id="qaName" placeholder="得意先名" style="width:170px;" />
         <input type="number" id="qaD1Main" placeholder="1日主客" min="0" style="width:78px;" />
         <input type="number" id="qaD1Sub" placeholder="1日随行" min="0" style="width:78px;" />
         <input type="text" id="qaD1Time" placeholder="1日時間 (09:30)" style="width:110px;" />
@@ -1292,8 +1292,8 @@
           <thead>
             <tr>
               <th style="width:48px;">行</th>
-              <th style="width:120px;">顧客CD</th>
-              <th style="min-width:190px;">顧客名</th>
+              <th style="width:120px;">得意先CD</th>
+              <th style="min-width:190px;">得意先名</th>
               <th class="sheet-d1" style="width:76px;">1日 主客</th>
               <th class="sheet-d1" style="width:76px;">1日 随行</th>
               <th class="sheet-d1" style="width:115px;">1日 受付時間</th>
@@ -1722,7 +1722,7 @@
 
       return visitorRows
         .filter(r => {
-          /* 名前・コード検索は顧客（顧客CD・顧客名）のみ */
+          /* 名前・コード検索は得意先（得意先CD・得意先名）のみ */
           const matchesKeyword =
             !keyword ||
             String(r.code).toLowerCase().includes(keyword) ||
@@ -2129,7 +2129,7 @@
       const code = codeEl.value.trim();
       const name = nameEl.value.trim();
       if (!code && !name) {
-        alert("顧客CD または 顧客名を入力してください。");
+        alert("得意先CD または 得意先名を入力してください。");
         return;
       }
 
@@ -2280,8 +2280,8 @@
         ];
 
         wsList.addRow([
-          "顧客CD",
-          "顧客名",
+          "得意先CD",
+          "得意先名",
           formatDayHeading("1日目", sheetDates.date1, ""),
           "",
           "",
