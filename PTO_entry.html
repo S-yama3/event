@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>申請入力フォーム（5行入力・追加・復帰・上書き確認）</title>
+    <title>申請入力フォーム（1日・半日・2時間・1時間）</title>
     <style>
         :root {
             --primary-color: #2b6cb0;
@@ -154,12 +154,6 @@
         button.secondary:hover {
             background-color: #4a5568;
         }
-        button.success {
-            background-color: #38a169;
-        }
-        button.success:hover {
-            background-color: #2f855a;
-        }
         button.outline-btn {
             background-color: #fff;
             color: var(--primary-color);
@@ -243,6 +237,14 @@
 
         const INITIAL_ROW_COUNT = 5;
 
+        // 区分・時間数のプリセット定義（1日 / 半日 / 2時間 / 1時間）
+        const UNIT_PRESETS = {
+            "1日":    { label: "1日",    hours: "7.75", days: "1" },
+            "半日":   { label: "半日",   hours: "3.88", days: "0.5" },
+            "2時間":  { label: "2時間",  hours: "2",    days: "0.26" },
+            "1時間":  { label: "1時間",  hours: "1",    days: "0.13" }
+        };
+
         let periodLabel = "";
         let periodStartDate = "";
         let isNewPeriodActive = false;
@@ -264,21 +266,26 @@
             document.getElementById('loading').style.display = 'none';
         }
 
+        function buildUnitSelectHtml(className, onchangeFnName) {
+            return `
+                <select class="${className}" onchange="${onchangeFnName}(this)">
+                    <option value="">-- 選択 --</option>
+                    <option value="1日">1日</option>
+                    <option value="半日">半日</option>
+                    <option value="2時間">2時間</option>
+                    <option value="1時間">1時間</option>
+                </select>
+            `;
+        }
+
         function createRowElement(rowNum) {
             const tr = document.createElement('tr');
             tr.dataset.requestId = "";
             tr.innerHTML = `
                 <td class="row-no">${rowNum}</td>
                 <td><input type="date" class="row-date"></td>
-                <td>
-                    <select class="row-category" onchange="onCategoryChanged(this)">
-                        <option value="">-- 選択 --</option>
-                        <option value="1日">1日</option>
-                        <option value="半日">半日</option>
-                        <option value="時間">時間</option>
-                    </select>
-                </td>
-                <td><input type="number" step="0.01" class="row-hours" placeholder="例：7.75"></td>
+                <td>${buildUnitSelectHtml('row-category', 'onCategoryChanged')}</td>
+                <td>${buildUnitSelectHtml('row-hours', 'onHoursSelectChanged')}</td>
                 <td><input type="number" step="0.01" class="row-days" placeholder="例：1 または 0.5"></td>
                 <td class="row-action">
                     <button type="button" class="secondary row-btn" onclick="clearSingleRow(this)">クリア</button>
@@ -327,19 +334,66 @@
             });
         }
 
+        // 区分選択時（1日 / 半日 / 2時間 / 1時間）
         function onCategoryChanged(selectEl) {
             const tr = selectEl.closest('tr');
             if (!tr) return;
-            const hoursInput = tr.querySelector('.row-hours');
+            const key = selectEl.value;
+            const hoursSel = tr.querySelector('.row-hours');
             const daysInput = tr.querySelector('.row-days');
 
-            if (selectEl.value === "1日") {
-                if (!hoursInput.value) hoursInput.value = "7.75";
-                if (!daysInput.value) daysInput.value = "1";
-            } else if (selectEl.value === "半日") {
-                if (!hoursInput.value) hoursInput.value = "3.88";
-                if (!daysInput.value) daysInput.value = "0.5";
+            if (UNIT_PRESETS[key]) {
+                hoursSel.value = key;
+                daysInput.value = UNIT_PRESETS[key].days;
             }
+        }
+
+        // 時間数セレクト選択時（1日 / 半日 / 2時間 / 1時間）
+        function onHoursSelectChanged(selectEl) {
+            const tr = selectEl.closest('tr');
+            if (!tr) return;
+            const key = selectEl.value;
+            const catSel = tr.querySelector('.row-category');
+            const daysInput = tr.querySelector('.row-days');
+
+            if (UNIT_PRESETS[key]) {
+                if (!catSel.value) {
+                    catSel.value = key;
+                }
+                daysInput.value = UNIT_PRESETS[key].days;
+            }
+        }
+
+        // 保存済みデータ（区分・時間数）を 1日 / 半日 / 2時間 / 1時間 のキーへ変換
+        function resolvePresetKey(categoryVal, hoursVal) {
+            const catStr = String(categoryVal || "").trim();
+            if (UNIT_PRESETS[catStr]) {
+                return catStr;
+            }
+            if (catStr.indexOf("半") >= 0) return "半日";
+            if (catStr.indexOf("2") >= 0) return "2時間";
+            if (catStr.indexOf("1時間") >= 0 || catStr.indexOf("時間") >= 0) return "1時間";
+            if (catStr.indexOf("1日") >= 0 || catStr.indexOf("日") >= 0) return "1日";
+
+            const hNum = Number(hoursVal);
+            if (!isNaN(hNum)) {
+                if (Math.abs(hNum - 7.75) < 0.05) return "1日";
+                if (Math.abs(hNum - 3.88) < 0.05) return "半日";
+                if (Math.abs(hNum - 2) < 0.05) return "2時間";
+                if (Math.abs(hNum - 1) < 0.05) return "1時間";
+            }
+            return "1日";
+        }
+
+        // GASへ送る数値（時間数）を取得
+        function getHoursNumericForSave(hoursKey, categoryKey, daysVal) {
+            const key = UNIT_PRESETS[hoursKey] ? hoursKey : (UNIT_PRESETS[categoryKey] ? categoryKey : "");
+            if (key && UNIT_PRESETS[key]) {
+                return UNIT_PRESETS[key].hours;
+            }
+            const parsed = parseFloat(hoursKey);
+            if (!isNaN(parsed)) return String(parsed);
+            return daysVal || "0";
         }
 
         function loadInitialData() {
@@ -462,18 +516,15 @@
                 tr.dataset.requestId = rec.requestId || "";
                 tr.querySelector('.row-date').value = rec.acquiredDate || "";
 
-                const catSel = tr.querySelector('.row-category');
-                const hasCat = Array.from(catSel.options).some(o => o.value === rec.category);
-                if (rec.category && !hasCat) {
-                    const opt = document.createElement('option');
-                    opt.value = rec.category;
-                    opt.textContent = rec.category;
-                    catSel.appendChild(opt);
-                }
-                catSel.value = rec.category || "";
+                const presetKey = resolvePresetKey(rec.category, rec.hours);
+                tr.querySelector('.row-category').value = presetKey;
+                tr.querySelector('.row-hours').value = presetKey;
 
-                tr.querySelector('.row-hours').value = rec.hours !== "" ? rec.hours : "";
-                tr.querySelector('.row-days').value = rec.days !== "" ? rec.days : "";
+                if (rec.days !== "" && rec.days !== null && rec.days !== undefined) {
+                    tr.querySelector('.row-days').value = rec.days;
+                } else if (UNIT_PRESETS[presetKey]) {
+                    tr.querySelector('.row-days').value = UNIT_PRESETS[presetKey].days;
+                }
             });
         }
 
@@ -484,17 +535,21 @@
             trList.forEach(tr => {
                 const reqId = String(tr.dataset.requestId || "").trim();
                 const acquiredDate = String(tr.querySelector('.row-date').value || "").trim();
-                const category = String(tr.querySelector('.row-category').value || "").trim();
-                const hours = String(tr.querySelector('.row-hours').value || "").trim();
+                const categoryKey = String(tr.querySelector('.row-category').value || "").trim();
+                const hoursKey = String(tr.querySelector('.row-hours').value || "").trim();
                 const days = String(tr.querySelector('.row-days').value || "").trim();
 
-                if (acquiredDate !== "" || category !== "" || hours !== "" || days !== "") {
+                if (acquiredDate !== "" || categoryKey !== "" || hoursKey !== "" || days !== "") {
+                    const effectiveKey = categoryKey || hoursKey || "1日";
+                    const hoursNumStr = getHoursNumericForSave(hoursKey, categoryKey, days);
+                    const effectiveDays = days !== "" ? days : (UNIT_PRESETS[effectiveKey] ? UNIT_PRESETS[effectiveKey].days : "0");
+
                     result.push({
                         requestId: reqId,
                         acquiredDate: acquiredDate,
-                        category: category,
-                        hours: hours,
-                        days: days
+                        category: effectiveKey,
+                        hours: hoursNumStr,
+                        days: effectiveDays
                     });
                 }
             });
@@ -524,7 +579,6 @@
                 }
             }
 
-            // 既存データ（同一申請IDまたは同一社員コード＋取得日）と重なる行があるかチェックして上書き確認
             const existingForEmp = currentSubmissions[empId] || [];
             const overwriteTargets = [];
 
@@ -534,7 +588,7 @@
                     (ex.acquiredDate && ex.acquiredDate === item.acquiredDate)
                 );
                 if (matched) {
-                    overwriteTargets.push(`${idx + 1}行目（取得日: ${item.acquiredDate} / 区分: ${item.category || '-'}）`);
+                    overwriteTargets.push(`${idx + 1}行目（取得日: ${item.acquiredDate} / ${item.category}）`);
                 }
             });
 
