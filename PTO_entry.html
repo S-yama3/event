@@ -108,9 +108,31 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-top: 12px;
+            margin-top: 14px;
             flex-wrap: wrap;
-            gap: 10px;
+            gap: 12px;
+        }
+        .days-summary-box {
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 2px solid #c53030;
+            background-color: #fff5f5;
+            color: #c53030;
+            font-size: 16px;
+            font-weight: bold;
+            line-height: 1.4;
+        }
+        .days-summary-box.ok {
+            border-color: #2f855a;
+            background-color: #f0fff4;
+            color: #22543d;
+        }
+        .days-summary-box.neutral {
+            border-color: #cbd5e0;
+            background-color: #f8fafc;
+            color: #2d3748;
+            font-size: 14px;
+            font-weight: normal;
         }
         .button-group {
             display: flex;
@@ -203,7 +225,9 @@
 
             <div class="toolbar-row">
                 <button type="button" class="outline-btn" onclick="addInputRow()">＋ 行を追加</button>
-                <span class="status-note" id="daysSummaryNote">※初期表示は5行です。新規登録時は換算日数の合計が5日以上必要です（現在合計：0日）。</span>
+                <div id="daysSummaryBox" class="days-summary-box neutral">
+                    ※初期表示は5行です。必要に応じて行を追加できます。
+                </div>
             </div>
 
             <div class="button-group">
@@ -244,6 +268,22 @@
 
         function hideLoading() {
             document.getElementById('loading').style.display = 'none';
+        }
+
+        function formatDisplayDate(rawVal) {
+            if (!rawVal) return "-";
+            const str = String(rawVal).trim();
+            if (/^\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2}$/.test(str)) {
+                return str.replace(/-/g, "/");
+            }
+            const parsed = new Date(str);
+            if (!isNaN(parsed.getTime())) {
+                const y = parsed.getFullYear();
+                const m = String(parsed.getMonth() + 1).padStart(2, "0");
+                const d = String(parsed.getDate()).padStart(2, "0");
+                return `${y}/${m}/${d}`;
+            }
+            return str;
         }
 
         function buildUnitSelectHtml(className, onchangeFnName) {
@@ -288,9 +328,11 @@
         function addInputRow() {
             const tbody = document.getElementById('inputRowsBody');
             const nextNum = tbody.rows.length + 1;
-            tbody.appendChild(createRowElement(nextNum));
+            const newTr = createRowElement(nextNum);
+            tbody.appendChild(newTr);
             renumberRows();
             updateDaysSummary();
+            return newTr;
         }
 
         function clearSingleRow(btnEl) {
@@ -447,18 +489,33 @@
         }
 
         function updateDaysSummary() {
-            const sumEl = document.getElementById('daysSummaryNote');
+            const boxEl = document.getElementById('daysSummaryBox');
             const total = calculateInputDaysTotal();
             const empId = String(document.getElementById('employeeSelect').value || "").trim();
             const existing = empId ? getCurrentTermRecordsForEmployee(empId) : [];
             const isNew = existing.length === 0;
 
+            if (!empId) {
+                boxEl.className = "days-summary-box neutral";
+                boxEl.innerHTML = `※初期表示は5行です。必要に応じて行を追加できます（入力合計：<strong>${total}日</strong>）。`;
+                return;
+            }
+
             if (isNew) {
-                sumEl.textContent =
-                    `※初期表示は5行です。新規登録は合計5日以上必要です（現在合計：${total}日${total < MIN_NEW_REGISTRATION_DAYS ? "／5日未満のため登録不可" : "／登録可"}）。`;
+                const shortage = Math.round((MIN_NEW_REGISTRATION_DAYS - total) * 100) / 100;
+                if (shortage > 0.0001) {
+                    boxEl.className = "days-summary-box";
+                    boxEl.innerHTML =
+                        `【新規登録：5日未満のため登録不可】現在合計：${total}日 ／ あと ${shortage}日 不足`;
+                } else {
+                    boxEl.className = "days-summary-box ok";
+                    boxEl.innerHTML =
+                        `【新規登録：基準クリア】現在合計：${total}日（5日以上）`;
+                }
             } else {
-                sumEl.textContent =
-                    `※初期表示は5行です。必要に応じて行を追加できます（入力行合計：${total}日）。`;
+                boxEl.className = "days-summary-box ok";
+                boxEl.innerHTML =
+                    `【今期データ修正・追加】現在入力合計：${total}日`;
             }
         }
 
@@ -477,7 +534,7 @@
 
             const startSlash = empInfo.targetStartDate ? empInfo.targetStartDate.replace(/-/g, "/") : "-";
             const endSlash = empInfo.targetEndDate ? empInfo.targetEndDate.replace(/-/g, "/") : "-";
-            const grantLabel = empInfo.grantDateLabel || startSlash;
+            const grantLabel = formatDisplayDate(empInfo.grantDateLabel || startSlash);
 
             guideEl.innerHTML =
                 `<strong>${empInfo.name} さん</strong>（発生日：${grantLabel}）／<strong>今期の対象期間：${startSlash} ～ ${endSlash}</strong><br>` +
@@ -675,10 +732,16 @@
                     return acc + (isNaN(v) ? 0 : v);
                 }, 0);
                 const roundedTotal = Math.round(totalDays * 100) / 100;
+                const shortage = Math.round((MIN_NEW_REGISTRATION_DAYS - roundedTotal) * 100) / 100;
 
-                if (roundedTotal < MIN_NEW_REGISTRATION_DAYS - 1e-9) {
+                if (shortage > 0.0001) {
+                    // 5日未満の場合：自動で1行を新規追加して登録停止
+                    const addedRow = addInputRow();
+                    const addedRowNo = addedRow.querySelector('.row-no').textContent;
+                    updateDaysSummary();
                     alert(
-                        `新規登録の場合、換算日数の合計が5日未満（現在 ${roundedTotal} 日）のため登録できません。\n合計5日以上になるよう入力してください。`
+                        `新規登録は合計5日以上必要です（現在 ${roundedTotal} 日／あと ${shortage} 日不足）。\n` +
+                        `不足分を入力できるよう ${addedRowNo} 行目を自動追加しました。5日以上になるよう入力してから再度登録してください。`
                     );
                     return;
                 }
