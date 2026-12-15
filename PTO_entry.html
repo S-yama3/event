@@ -61,6 +61,11 @@
             box-sizing: border-box;
             font-family: inherit;
         }
+        select:disabled, input[readonly] {
+            background-color: #edf2f7;
+            color: #4a5568;
+            cursor: not-allowed;
+        }
         .status-note {
             font-size: 13px;
             color: #4a5568;
@@ -254,6 +259,7 @@
         let employees = [];
         let employeeMap = {};
         let currentSubmissions = {};
+        let autoAddedForRowCount = new Set();
 
         window.onload = function() {
             resetRowsToCount(INITIAL_ROW_COUNT);
@@ -286,9 +292,10 @@
             return str;
         }
 
-        function buildUnitSelectHtml(className, onchangeFnName) {
+        function buildUnitSelectHtml(className, onchangeFnName, disabledAttr) {
+            const onChangeStr = onchangeFnName ? `onchange="${onchangeFnName}(this)"` : "";
             return `
-                <select class="${className}" onchange="${onchangeFnName}(this)">
+                <select class="${className}" ${onChangeStr} ${disabledAttr || ""}>
                     <option value="">-- 選択 --</option>
                     <option value="1日">1日</option>
                     <option value="半日">半日</option>
@@ -303,10 +310,10 @@
             tr.dataset.requestId = "";
             tr.innerHTML = `
                 <td class="row-no">${rowNum}</td>
-                <td><input type="date" class="row-date" onchange="validateRowDate(this)"></td>
-                <td>${buildUnitSelectHtml('row-category', 'onCategoryChanged')}</td>
-                <td>${buildUnitSelectHtml('row-hours', 'onHoursSelectChanged')}</td>
-                <td><input type="number" step="0.01" class="row-days" placeholder="例：1 または 0.5" oninput="updateDaysSummary()"></td>
+                <td><input type="date" class="row-date" onchange="onRowFieldChanged(this, true)"></td>
+                <td>${buildUnitSelectHtml('row-category', 'onCategoryChanged', '')}</td>
+                <td>${buildUnitSelectHtml('row-hours', '', 'disabled')}</td>
+                <td><input type="number" step="0.01" class="row-days" readonly tabindex="-1"></td>
                 <td class="row-action">
                     <button type="button" class="secondary row-btn" onclick="clearSingleRow(this)">クリア</button>
                 </td>
@@ -315,6 +322,7 @@
         }
 
         function resetRowsToCount(count) {
+            autoAddedForRowCount.clear();
             const tbody = document.getElementById('inputRowsBody');
             tbody.innerHTML = "";
             const targetCount = Math.max(INITIAL_ROW_COUNT, count);
@@ -346,6 +354,7 @@
             tr.querySelector('.row-hours').value = "";
             tr.querySelector('.row-days').value = "";
             updateDaysSummary();
+            checkAutoAddRowWhenFiveFilled();
         }
 
         function clearAllRows() {
@@ -361,6 +370,14 @@
             });
         }
 
+        function onRowFieldChanged(el, shouldValidateDate) {
+            if (shouldValidateDate && el && el.classList.contains('row-date')) {
+                validateRowDate(el);
+            }
+            updateDaysSummary();
+            checkAutoAddRowWhenFiveFilled();
+        }
+
         function onCategoryChanged(selectEl) {
             const tr = selectEl.closest('tr');
             if (!tr) return;
@@ -371,24 +388,50 @@
             if (UNIT_PRESETS[key]) {
                 hoursSel.value = key;
                 daysInput.value = UNIT_PRESETS[key].days;
+            } else {
+                hoursSel.value = "";
+                daysInput.value = "";
             }
             updateDaysSummary();
+            checkAutoAddRowWhenFiveFilled();
         }
 
-        function onHoursSelectChanged(selectEl) {
-            const tr = selectEl.closest('tr');
-            if (!tr) return;
-            const key = selectEl.value;
-            const catSel = tr.querySelector('.row-category');
-            const daysInput = tr.querySelector('.row-days');
+        // 5行目が入力された時点で合計5日未満なら自動で1行追加
+        function checkAutoAddRowWhenFiveFilled() {
+            const empId = String(document.getElementById('employeeSelect').value || "").trim();
+            if (!empId) return;
 
-            if (UNIT_PRESETS[key]) {
-                if (!catSel.value) {
-                    catSel.value = key;
-                }
-                daysInput.value = UNIT_PRESETS[key].days;
+            const existing = getCurrentTermRecordsForEmployee(empId);
+            if (existing.length > 0) return; // 新規登録時のみ
+
+            const trList = Array.from(document.querySelectorAll('#inputRowsBody tr'));
+            const rowCount = trList.length;
+            if (rowCount < INITIAL_ROW_COUNT) return;
+            if (autoAddedForRowCount.has(rowCount)) return;
+
+            // 1〜5行目まで取得日と区分（または換算日数）が入力されているか確認
+            const firstFive = trList.slice(0, INITIAL_ROW_COUNT);
+            const allFiveFilled = firstFive.every(tr => {
+                const d = String(tr.querySelector('.row-date').value || "").trim();
+                const c = String(tr.querySelector('.row-category').value || "").trim();
+                const days = parseFloat(tr.querySelector('.row-days').value);
+                return d !== "" && (c !== "" || !isNaN(days));
+            });
+
+            if (!allFiveFilled) return;
+
+            const total = calculateInputDaysTotal();
+            const shortage = Math.round((MIN_NEW_REGISTRATION_DAYS - total) * 100) / 100;
+
+            if (shortage > 0.0001) {
+                autoAddedForRowCount.add(rowCount);
+                const addedTr = addInputRow();
+                const addedNo = addedTr.querySelector('.row-no').textContent;
+                updateDaysSummary();
+                alert(
+                    `5行入力時点で合計 ${total} 日（5日未満／あと ${shortage} 日不足）のため、${addedNo} 行目を自動追加しました。`
+                );
             }
-            updateDaysSummary();
         }
 
         function resolvePresetKey(categoryVal, hoursVal) {
@@ -735,13 +778,8 @@
                 const shortage = Math.round((MIN_NEW_REGISTRATION_DAYS - roundedTotal) * 100) / 100;
 
                 if (shortage > 0.0001) {
-                    // 5日未満の場合：自動で1行を新規追加して登録停止
-                    const addedRow = addInputRow();
-                    const addedRowNo = addedRow.querySelector('.row-no').textContent;
-                    updateDaysSummary();
                     alert(
-                        `新規登録は合計5日以上必要です（現在 ${roundedTotal} 日／あと ${shortage} 日不足）。\n` +
-                        `不足分を入力できるよう ${addedRowNo} 行目を自動追加しました。5日以上になるよう入力してから再度登録してください。`
+                        `新規登録は合計5日以上必要です（現在 ${roundedTotal} 日／あと ${shortage} 日不足）。\n合計5日以上になるよう入力してください。`
                     );
                     return;
                 }
