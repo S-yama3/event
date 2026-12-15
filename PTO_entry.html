@@ -257,7 +257,7 @@
 
     <script>
         // ★ご自身のGASウェブアプリURLに書き換えてください
-        const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwe5JXM1j3sryEufwE9Iacxguvbc16NeDr7hWaPcF_u3X8QgZqE_rG7TkFleMWRmOhYsA/exec";
+        const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwg44O-eC77xbdutpPllmSXMIu4txavlh0qtcAdThyx-00-cSDsGYTcpCXbpepZ_Gi1Hg/exec";
 
         const INITIAL_ROW_COUNT = 5;
         const MIN_REQUIRED_DAYS = 5;
@@ -405,7 +405,6 @@
             });
         }
 
-        // 画面内の取得日重複を検索（重複がある場合は詳細メッセージを返す）
         function findDuplicateDateError() {
             const trList = Array.from(document.querySelectorAll('#inputRowsBody tr'));
             const seen = {};
@@ -595,19 +594,31 @@
             }
         }
 
+        function sortRecordsByAcquiredDateAsc(list) {
+            return (list || []).slice().sort((a, b) => {
+                const da = String(a && a.acquiredDate ? a.acquiredDate : "");
+                const db = String(b && b.acquiredDate ? b.acquiredDate : "");
+                if (da < db) return -1;
+                if (da > db) return 1;
+                return 0;
+            });
+        }
+
         function getCurrentTermRecordsForEmployee(empId) {
             const empInfo = employeeMap[empId];
             const rawList = currentSubmissions[empId] || [];
-            if (!empInfo) return rawList;
+            if (!empInfo) return sortRecordsByAcquiredDateAsc(rawList);
 
             const startD = parseYmdToDate(empInfo.targetStartDate);
             const endD = parseYmdToDate(empInfo.targetEndDate);
-            if (!startD || !endD) return rawList;
+            if (!startD || !endD) return sortRecordsByAcquiredDateAsc(rawList);
 
-            return rawList.filter(rec => {
+            const filtered = rawList.filter(rec => {
                 const d = parseYmdToDate(rec.acquiredDate);
                 return d && d.getTime() >= startD.getTime() && d.getTime() <= endD.getTime();
             });
+
+            return sortRecordsByAcquiredDateAsc(filtered);
         }
 
         function calculateInputDaysTotal() {
@@ -768,11 +779,12 @@
         }
 
         function restoreRecordsIntoRows(records) {
-            const neededRows = Math.max(INITIAL_ROW_COUNT, records.length);
+            const sortedRecords = sortRecordsByAcquiredDateAsc(records);
+            const neededRows = Math.max(INITIAL_ROW_COUNT, sortedRecords.length);
             resetRowsToCount(neededRows);
             const trList = document.querySelectorAll('#inputRowsBody tr');
 
-            records.forEach((rec, idx) => {
+            sortedRecords.forEach((rec, idx) => {
                 const tr = trList[idx];
                 if (!tr) return;
 
@@ -916,8 +928,8 @@
                 }
 
                 if (Array.isArray(res.submissionsForEmployee)) {
-                    currentSubmissions[empId] = res.submissionsForEmployee;
-                    restoreRecordsIntoRows(res.submissionsForEmployee);
+                    currentSubmissions[empId] = sortRecordsByAcquiredDateAsc(res.submissionsForEmployee);
+                    restoreRecordsIntoRows(currentSubmissions[empId]);
                 }
 
                 populateEmployeeSelect();
