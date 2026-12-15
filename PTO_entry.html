@@ -22,7 +22,7 @@
             line-height: 1.6;
         }
         .container {
-            max-width: 920px;
+            max-width: 960px;
             margin: 0 auto;
             background: var(--card-bg);
             padding: 30px;
@@ -101,13 +101,26 @@
         }
         table.input-table td.row-action {
             text-align: center;
-            width: 72px;
+            width: 132px;
             white-space: nowrap;
+        }
+        .action-btn-group {
+            display: inline-flex;
+            gap: 6px;
+            align-items: center;
+            justify-content: center;
         }
         .row-btn {
             padding: 6px 10px;
             font-size: 12px;
             border-radius: 4px;
+        }
+        button.danger-btn {
+            background-color: #c53030;
+            color: #fff;
+        }
+        button.danger-btn:hover {
+            background-color: #9b2c2c;
         }
         .toolbar-row {
             display: flex;
@@ -315,7 +328,10 @@
                 <td>${buildUnitSelectHtml('row-hours', '', 'disabled')}</td>
                 <td><input type="number" step="0.01" class="row-days" readonly tabindex="-1"></td>
                 <td class="row-action">
-                    <button type="button" class="secondary row-btn" onclick="clearSingleRow(this)">クリア</button>
+                    <div class="action-btn-group">
+                        <button type="button" class="secondary row-btn" onclick="clearSingleRow(this)">クリア</button>
+                        <button type="button" class="danger-btn row-btn" onclick="deleteSingleRow(this)">削除</button>
+                    </div>
                 </td>
             `;
             return tr;
@@ -353,6 +369,21 @@
             tr.querySelector('.row-category').value = "";
             tr.querySelector('.row-hours').value = "";
             tr.querySelector('.row-days').value = "";
+            updateDaysSummary();
+            checkAutoAddRowWhenFiveFilled();
+        }
+
+        function deleteSingleRow(btnEl) {
+            const tr = btnEl.closest('tr');
+            if (!tr) return;
+            const tbody = document.getElementById('inputRowsBody');
+            tr.remove();
+
+            while (tbody.rows.length < INITIAL_ROW_COUNT) {
+                tbody.appendChild(createRowElement(tbody.rows.length + 1));
+            }
+
+            renumberRows();
             updateDaysSummary();
             checkAutoAddRowWhenFiveFilled();
         }
@@ -396,20 +427,18 @@
             checkAutoAddRowWhenFiveFilled();
         }
 
-        // 5行目が入力された時点で合計5日未満なら自動で1行追加
         function checkAutoAddRowWhenFiveFilled() {
             const empId = String(document.getElementById('employeeSelect').value || "").trim();
             if (!empId) return;
 
             const existing = getCurrentTermRecordsForEmployee(empId);
-            if (existing.length > 0) return; // 新規登録時のみ
+            if (existing.length > 0) return;
 
             const trList = Array.from(document.querySelectorAll('#inputRowsBody tr'));
             const rowCount = trList.length;
             if (rowCount < INITIAL_ROW_COUNT) return;
             if (autoAddedForRowCount.has(rowCount)) return;
 
-            // 1〜5行目まで取得日と区分（または換算日数）が入力されているか確認
             const firstFive = trList.slice(0, INITIAL_ROW_COUNT);
             const allFiveFilled = firstFive.every(tr => {
                 const d = String(tr.querySelector('.row-date').value || "").trim();
