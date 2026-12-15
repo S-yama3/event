@@ -170,7 +170,7 @@
         <!-- スプレッドシートの対象開始日を基準とした案内 -->
         <div class="info-banner" id="periodGuideBanner">
             <div id="periodGuideText">
-                スプレッドシートの対象開始日を基準に今期の対象期間のみを表示・復帰します。各自が自分の発生日を確認し、今期の対象期間（1年以内）の日付を入力してください（対象開始日以前・1年超過はエラーになります）。
+                スプレッドシートの対象開始日を基準に今期の対象期間のみを表示・復帰します。各自が自分の発生日を確認し、今期の対象期間（1年以内）の日付を入力してください（対象開始日以前・1年超過はエラーになり、新規登録は合計5日未満では登録できません）。
             </div>
         </div>
 
@@ -203,7 +203,7 @@
 
             <div class="toolbar-row">
                 <button type="button" class="outline-btn" onclick="addInputRow()">＋ 行を追加</button>
-                <span class="status-note">※初期表示は5行です。必要に応じて行を追加できます。</span>
+                <span class="status-note" id="daysSummaryNote">※初期表示は5行です。新規登録時は換算日数の合計が5日以上必要です（現在合計：0日）。</span>
             </div>
 
             <div class="button-group">
@@ -215,9 +215,10 @@
 
     <script>
         // ★ご自身のGASウェブアプリURLに書き換えてください
-        const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxYy9fQLb8bd8BaaVCex6punVCFpD-zO2iGW4XSF3Tb6NYfJ1tyIOcsYRcDHiitSJ1TmQ/exec";
+        const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxDzSoJheayW9auxSkXgmxNMmtSLwhTk_WLtmFCFJErhXItUo9ippLadbj3lxgvFd5E8Q/exec";
 
         const INITIAL_ROW_COUNT = 5;
+        const MIN_NEW_REGISTRATION_DAYS = 5;
 
         const UNIT_PRESETS = {
             "1日":    { label: "1日",    hours: "7.75", days: "1" },
@@ -265,7 +266,7 @@
                 <td><input type="date" class="row-date" onchange="validateRowDate(this)"></td>
                 <td>${buildUnitSelectHtml('row-category', 'onCategoryChanged')}</td>
                 <td>${buildUnitSelectHtml('row-hours', 'onHoursSelectChanged')}</td>
-                <td><input type="number" step="0.01" class="row-days" placeholder="例：1 または 0.5"></td>
+                <td><input type="number" step="0.01" class="row-days" placeholder="例：1 または 0.5" oninput="updateDaysSummary()"></td>
                 <td class="row-action">
                     <button type="button" class="secondary row-btn" onclick="clearSingleRow(this)">クリア</button>
                 </td>
@@ -281,6 +282,7 @@
                 tbody.appendChild(createRowElement(i));
             }
             renumberRows();
+            updateDaysSummary();
         }
 
         function addInputRow() {
@@ -288,6 +290,7 @@
             const nextNum = tbody.rows.length + 1;
             tbody.appendChild(createRowElement(nextNum));
             renumberRows();
+            updateDaysSummary();
         }
 
         function clearSingleRow(btnEl) {
@@ -300,6 +303,7 @@
             tr.querySelector('.row-category').value = "";
             tr.querySelector('.row-hours').value = "";
             tr.querySelector('.row-days').value = "";
+            updateDaysSummary();
         }
 
         function clearAllRows() {
@@ -326,6 +330,7 @@
                 hoursSel.value = key;
                 daysInput.value = UNIT_PRESETS[key].days;
             }
+            updateDaysSummary();
         }
 
         function onHoursSelectChanged(selectEl) {
@@ -341,6 +346,7 @@
                 }
                 daysInput.value = UNIT_PRESETS[key].days;
             }
+            updateDaysSummary();
         }
 
         function resolvePresetKey(categoryVal, hoursVal) {
@@ -384,7 +390,6 @@
             return new Date(y, m - 1, d);
         }
 
-        // 今期の対象期間（empInfo.targetStartDate ～ empInfo.targetEndDate）内か判定
         function checkAcquiredDateError(empId, dateStr) {
             if (!dateStr) return "";
             const empInfo = employeeMap[empId];
@@ -414,7 +419,6 @@
             }
         }
 
-        // 社員ごとの今期対象期間内のレコードのみ返す
         function getCurrentTermRecordsForEmployee(empId) {
             const empInfo = employeeMap[empId];
             const rawList = currentSubmissions[empId] || [];
@@ -430,15 +434,44 @@
             });
         }
 
+        function calculateInputDaysTotal() {
+            const trList = document.querySelectorAll('#inputRowsBody tr');
+            let sum = 0;
+            trList.forEach(tr => {
+                const daysVal = parseFloat(tr.querySelector('.row-days').value);
+                if (!isNaN(daysVal)) {
+                    sum += daysVal;
+                }
+            });
+            return Math.round(sum * 100) / 100;
+        }
+
+        function updateDaysSummary() {
+            const sumEl = document.getElementById('daysSummaryNote');
+            const total = calculateInputDaysTotal();
+            const empId = String(document.getElementById('employeeSelect').value || "").trim();
+            const existing = empId ? getCurrentTermRecordsForEmployee(empId) : [];
+            const isNew = existing.length === 0;
+
+            if (isNew) {
+                sumEl.textContent =
+                    `※初期表示は5行です。新規登録は合計5日以上必要です（現在合計：${total}日${total < MIN_NEW_REGISTRATION_DAYS ? "／5日未満のため登録不可" : "／登録可"}）。`;
+            } else {
+                sumEl.textContent =
+                    `※初期表示は5行です。必要に応じて行を追加できます（入力行合計：${total}日）。`;
+            }
+        }
+
         function updatePeriodGuideForEmployee(empInfo) {
             const guideEl = document.getElementById('periodGuideText');
             const noteEl = document.getElementById('restoreStatusNote');
 
             if (!empInfo) {
                 guideEl.textContent =
-                    "スプレッドシートの対象開始日を基準に今期の対象期間のみを表示・復帰します。各自が自分の発生日を確認し、今期の対象期間（1年以内）の日付を入力してください（対象開始日以前・1年超過はエラーになります）。";
+                    "スプレッドシートの対象開始日を基準に今期の対象期間のみを表示・復帰します。各自が自分の発生日を確認し、今期の対象期間（1年以内）の日付を入力してください（対象開始日以前・1年超過はエラーになり、新規登録は合計5日未満では登録できません）。";
                 noteEl.textContent =
                     "※担当者を選択すると、今期の対象期間データのみを入力欄へ復帰できます。";
+                updateDaysSummary();
                 return;
             }
 
@@ -448,14 +481,15 @@
 
             guideEl.innerHTML =
                 `<strong>${empInfo.name} さん</strong>（発生日：${grantLabel}）／<strong>今期の対象期間：${startSlash} ～ ${endSlash}</strong><br>` +
-                `今期の対象期間内のデータのみを表示・復帰・修正します（過去期データは取得・復帰対象外です）。`;
+                `今期の対象期間内のデータのみを表示・復帰・修正します（新規登録時は換算日数の合計が5日以上必要です）。`;
 
             const records = getCurrentTermRecordsForEmployee(empInfo.id);
             if (records.length > 0) {
                 noteEl.textContent = `※今期の対象期間（${startSlash} ～ ${endSlash}）のデータが ${records.length} 件あります。`;
             } else {
-                noteEl.textContent = `※今期の対象期間（${startSlash} ～ ${endSlash}）の保存データはありません。`;
+                noteEl.textContent = `※今期の対象期間（${startSlash} ～ ${endSlash}）の保存データはありません（新規登録：合計5日以上必要）。`;
             }
+            updateDaysSummary();
         }
 
         function loadInitialData() {
@@ -572,6 +606,8 @@
                     tr.querySelector('.row-days').value = UNIT_PRESETS[presetKey].days;
                 }
             });
+
+            updateDaysSummary();
         }
 
         function collectRowsData() {
@@ -631,6 +667,23 @@
             }
 
             const existingForEmp = getCurrentTermRecordsForEmployee(empId);
+            const isNewRegistration = existingForEmp.length === 0;
+
+            if (isNewRegistration) {
+                const totalDays = rowsData.reduce((acc, item) => {
+                    const v = parseFloat(item.days);
+                    return acc + (isNaN(v) ? 0 : v);
+                }, 0);
+                const roundedTotal = Math.round(totalDays * 100) / 100;
+
+                if (roundedTotal < MIN_NEW_REGISTRATION_DAYS - 1e-9) {
+                    alert(
+                        `新規登録の場合、換算日数の合計が5日未満（現在 ${roundedTotal} 日）のため登録できません。\n合計5日以上になるよう入力してください。`
+                    );
+                    return;
+                }
+            }
+
             const overwriteTargets = [];
 
             rowsData.forEach((item, idx) => {
