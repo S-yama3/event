@@ -35,10 +35,20 @@
             padding-bottom: 8px;
             margin-top: 0;
         }
-        .step-section { display: none; }
-        .step-section.active { display: block; }
-        .form-group { margin-bottom: 20px; }
-        label { display: block; font-weight: bold; margin-bottom: 8px; }
+        .step-section {
+            display: none;
+        }
+        .step-section.active {
+            display: block;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
         select {
             width: 100%;
             padding: 10px;
@@ -46,6 +56,10 @@
             border: 1px solid var(--border-color);
             border-radius: 6px;
             background-color: #fff;
+        }
+        select option:disabled {
+            color: #a0aec0;
+            background-color: #edf2f7;
         }
         button {
             background-color: var(--primary-color);
@@ -58,15 +72,23 @@
             font-weight: bold;
             transition: background-color 0.2s;
         }
-        button:hover { background-color: var(--primary-hover); }
-        button.secondary { background-color: #718096; }
-        button.secondary:hover { background-color: #4a5568; }
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+        button.secondary {
+            background-color: #718096;
+        }
+        button.secondary:hover {
+            background-color: #4a5568;
+        }
         button.draft-btn {
             background-color: #dd6b20;
             width: 100%;
             margin-top: 16px;
         }
-        button.draft-btn:hover { background-color: #c05621; }
+        button.draft-btn:hover {
+            background-color: #c05621;
+        }
         .button-group {
             display: flex;
             justify-content: space-between;
@@ -87,8 +109,15 @@
             color: #1a202c;
             line-height: 1.5;
         }
-        .question-line { display: block; margin-bottom: 4px; }
-        .options-group { display: flex; flex-direction: column; gap: 12px; }
+        .question-line {
+            display: block;
+            margin-bottom: 4px;
+        }
+        .options-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
         .option-label {
             display: flex;
             align-items: center;
@@ -101,10 +130,23 @@
             font-size: 14px;
             transition: all 0.2s;
         }
-        .option-label:hover { background: #edf2f7; border-color: #cbd5e0; }
-        .option-label input { margin-right: 10px; transform: scale(1.1); }
-        .option-label input:checked + span { font-weight: bold; color: var(--primary-color); }
-        .progress-container { margin-bottom: 25px; }
+        .option-label:hover {
+            background: #edf2f7;
+            border-color: #cbd5e0;
+        }
+        .option-label input {
+            margin-right: 10px;
+            transform: scale(1.1);
+        }
+        .option-label input:checked + span {
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        /* プログレスバー */
+        .progress-container {
+            margin-bottom: 25px;
+        }
         .progress-header {
             display: flex;
             justify-content: space-between;
@@ -126,6 +168,7 @@
             width: 0%;
             transition: width 0.3s ease;
         }
+
         #loading {
             display: none;
             position: fixed;
@@ -186,6 +229,7 @@
             <h2>ストレスチェック回答</h2>
             <div class="employee-info-box" id="selectedEmployeeDisplay"></div>
 
+            <!-- プログレスバー -->
             <div class="progress-container">
                 <div class="progress-header">
                     <span id="progressText">質問 1 / -- 問</span>
@@ -225,7 +269,7 @@
             <h2>送信完了</h2>
             <p style="font-size: 18px; text-align: center; margin: 40px 0;">ストレスチェック回答が正常に保存されました。</p>
             <div style="text-align: center;">
-                <button type="button" onclick="location.reload()">最初に戻る</button>
+                <button type="button" onclick="returnToStart()">最初に戻る</button>
             </div>
         </div>
 
@@ -237,17 +281,18 @@
                 再開する際は、再度このページを開いて同じ担当者を選択してください。
             </p>
             <div style="text-align: center;">
-                <button type="button" onclick="location.reload()">最初に戻る</button>
+                <button type="button" onclick="returnToStart()">最初に戻る</button>
             </div>
         </div>
     </div>
 
     <script>
-        const GAS_API_URL = "https://script.google.com/macros/s/AKfycby5_ODil_oI-VY1H2vCIQAUeblCxKmSM5vZrFC1nCoy4TDPn_mYzB4nHwfkxQYGyJsRzw/exec";
+        const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyGTP02YkBmGC4gc_ujaSvVv5QRExA-vPS7mlvhbwz0PQ4dTKrV9ejtf0l1VR1ubgSoLw/exec";
 
         let allEmployees = [];
         let allQuestions = [];
         let allDrafts = {};
+        let completedIds = new Set();
         let selectedEmployee = null;
         let answersState = {};
         let currentQuestionIndex = 0;
@@ -263,9 +308,11 @@
                     alert('エラー: ' + data.error);
                     return;
                 }
-                allEmployees = data.employees;
-                allQuestions = data.questions;
+                allEmployees = data.employees || [];
+                allQuestions = data.questions || [];
                 allDrafts = data.drafts || {};
+                completedIds = new Set((data.completedIds || []).map(id => String(id).trim()));
+
                 initGroupSelect();
 
                 delete window[callbackName];
@@ -293,8 +340,9 @@
 
         function initGroupSelect() {
             const groupSelect = document.getElementById('groupSelect');
-            const groups = [...new Set(allEmployees.map(e => e.deptName))].filter(Boolean);
+            groupSelect.innerHTML = '<option value="">-- グループを選択してください --</option>';
 
+            const groups = [...new Set(allEmployees.map(e => e.deptName))].filter(Boolean);
             groups.forEach(group => {
                 const opt = document.createElement('option');
                 opt.value = group;
@@ -320,10 +368,22 @@
             }
 
             filteredEmployees.forEach(emp => {
-                const hasDraft = allDrafts[String(emp.id1)] ? "【一時保存あり】" : "";
+                const empIdStr = String(emp.id1).trim();
+                const isCompleted = completedIds.has(empIdStr);
+                const hasDraft = !isCompleted && Boolean(allDrafts[empIdStr]);
+
                 const opt = document.createElement('option');
                 opt.value = emp.id1;
-                opt.textContent = `${hasDraft}${emp.name} （ID: ${emp.id1} / 職場: ${emp.deptName}）`;
+
+                if (isCompleted) {
+                    opt.disabled = true;
+                    opt.textContent = `【回答済み】${emp.name} （ID: ${emp.id1} / 職場: ${emp.deptName}）`;
+                } else if (hasDraft) {
+                    opt.textContent = `【一時保存あり】${emp.name} （ID: ${emp.id1} / 職場: ${emp.deptName}）`;
+                } else {
+                    opt.textContent = `${emp.name} （ID: ${emp.id1} / 職場: ${emp.deptName}）`;
+                }
+
                 employeeSelect.appendChild(opt);
             });
         }
@@ -334,13 +394,23 @@
                 alert('担当者を選択してください。');
                 return;
             }
-            selectedEmployee = allEmployees.find(e => String(e.id1) === String(empId));
+            const empIdStr = String(empId).trim();
+            if (completedIds.has(empIdStr)) {
+                alert('この担当者はすでに回答済みです。');
+                return;
+            }
+
+            selectedEmployee = allEmployees.find(e => String(e.id1).trim() === empIdStr);
+            if (!selectedEmployee) {
+                alert('担当者情報が見つかりませんでした。');
+                return;
+            }
+
             document.getElementById('selectedEmployeeDisplay').innerHTML = `
                 <strong>${selectedEmployee.name}</strong> （職場: ${selectedEmployee.deptName}）
             `;
 
-            // サーバーに一時保存データがあるか確認
-            const draft = allDrafts[String(empId)];
+            const draft = allDrafts[empIdStr];
             if (draft && Object.keys(draft.answers || {}).length > 0) {
                 const count = Object.keys(draft.answers).length;
                 const resume = confirm(
@@ -438,11 +508,11 @@
         }
 
         function goToStep1() {
+            updateEmployeeSelect();
             switchStep('step1');
             window.scrollTo(0, 0);
         }
 
-        // サーバーへ一時保存
         function saveDraftToServer() {
             if (!selectedEmployee) return;
             if (Object.keys(answersState).length === 0) {
@@ -452,6 +522,7 @@
 
             showLoading("一時保存しています...");
 
+            const empIdStr = String(selectedEmployee.id1).trim();
             const payload = {
                 action: "saveDraft",
                 employeeId: selectedEmployee.id1,
@@ -468,6 +539,11 @@
             .then(res => {
                 hideLoading();
                 if (res.success) {
+                    allDrafts[empIdStr] = {
+                        answers: Object.assign({}, answersState),
+                        currentQuestionIndex: currentQuestionIndex,
+                        updatedAt: new Date().toISOString()
+                    };
                     switchStep('step5');
                     window.scrollTo(0, 0);
                 } else {
@@ -538,6 +614,9 @@
             .then(res => {
                 hideLoading();
                 if (res.success) {
+                    const empIdStr = String(selectedEmployee.id1).trim();
+                    completedIds.add(empIdStr);
+                    delete allDrafts[empIdStr];
                     switchStep('step4');
                     window.scrollTo(0, 0);
                 } else {
@@ -548,6 +627,16 @@
                 hideLoading();
                 alert('送信に失敗しました: ' + error.message);
             });
+        }
+
+        function returnToStart() {
+            selectedEmployee = null;
+            answersState = {};
+            currentQuestionIndex = 0;
+            document.getElementById('groupSelect').value = "";
+            updateEmployeeSelect();
+            switchStep('step1');
+            window.scrollTo(0, 0);
         }
 
         function switchStep(stepId) {
