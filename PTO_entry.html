@@ -210,7 +210,7 @@
         <!-- スプレッドシートの対象開始日を基準とした案内 -->
         <div class="info-banner" id="periodGuideBanner">
             <div id="periodGuideText">
-                スプレッドシートの対象開始日を基準に今期の対象期間のみを表示・復帰します。各自が自分の発生日を確認し、今期の対象期間（1年以内）の日付を入力してください（対象開始日以前・1年超過はエラーになり、新規登録は合計5日未満では登録できません）。
+                スプレッドシートの対象開始日を基準に今期の対象期間のみを表示・復帰します。各自が自分の発生日を確認し、今期の対象期間（1年以内）の日付を入力してください（対象開始日以前・1年超過はエラーになり、合計5日未満では登録できません）。
             </div>
         </div>
 
@@ -257,10 +257,10 @@
 
     <script>
         // ★ご自身のGASウェブアプリURLに書き換えてください
-        const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxDzSoJheayW9auxSkXgmxNMmtSLwhTk_WLtmFCFJErhXItUo9ippLadbj3lxgvFd5E8Q/exec";
+        const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwe5JXM1j3sryEufwE9Iacxguvbc16NeDr7hWaPcF_u3X8QgZqE_rG7TkFleMWRmOhYsA/exec";
 
         const INITIAL_ROW_COUNT = 5;
-        const MIN_NEW_REGISTRATION_DAYS = 5;
+        const MIN_REQUIRED_DAYS = 5;
 
         const UNIT_PRESETS = {
             "1日":    { label: "1日",    hours: "7.75", days: "1" },
@@ -450,7 +450,7 @@
             if (!allFiveFilled) return;
 
             const total = calculateInputDaysTotal();
-            const shortage = Math.round((MIN_NEW_REGISTRATION_DAYS - total) * 100) / 100;
+            const shortage = Math.round((MIN_REQUIRED_DAYS - total) * 100) / 100;
 
             if (shortage > 0.0001) {
                 autoAddedForRowCount.add(rowCount);
@@ -564,8 +564,6 @@
             const boxEl = document.getElementById('daysSummaryBox');
             const total = calculateInputDaysTotal();
             const empId = String(document.getElementById('employeeSelect').value || "").trim();
-            const existing = empId ? getCurrentTermRecordsForEmployee(empId) : [];
-            const isNew = existing.length === 0;
 
             if (!empId) {
                 boxEl.className = "days-summary-box neutral";
@@ -573,21 +571,15 @@
                 return;
             }
 
-            if (isNew) {
-                const shortage = Math.round((MIN_NEW_REGISTRATION_DAYS - total) * 100) / 100;
-                if (shortage > 0.0001) {
-                    boxEl.className = "days-summary-box";
-                    boxEl.innerHTML =
-                        `【新規登録：5日未満のため登録不可】現在合計：${total}日 ／ あと ${shortage}日 不足`;
-                } else {
-                    boxEl.className = "days-summary-box ok";
-                    boxEl.innerHTML =
-                        `【新規登録：基準クリア】現在合計：${total}日（5日以上）`;
-                }
+            const shortage = Math.round((MIN_REQUIRED_DAYS - total) * 100) / 100;
+            if (shortage > 0.0001) {
+                boxEl.className = "days-summary-box";
+                boxEl.innerHTML =
+                    `【5日未満のため登録不可】現在合計：${total}日 ／ あと ${shortage}日 不足`;
             } else {
                 boxEl.className = "days-summary-box ok";
                 boxEl.innerHTML =
-                    `【今期データ修正・追加】現在入力合計：${total}日`;
+                    `【登録可能】現在合計：${total}日（5日以上）`;
             }
         }
 
@@ -597,7 +589,7 @@
 
             if (!empInfo) {
                 guideEl.textContent =
-                    "スプレッドシートの対象開始日を基準に今期の対象期間のみを表示・復帰します。各自が自分の発生日を確認し、今期の対象期間（1年以内）の日付を入力してください（対象開始日以前・1年超過はエラーになり、新規登録は合計5日未満では登録できません）。";
+                    "スプレッドシートの対象開始日を基準に今期の対象期間のみを表示・復帰します。各自が自分の発生日を確認し、今期の対象期間（1年以内）の日付を入力してください（対象開始日以前・1年超過はエラーになり、合計5日未満では登録できません）。";
                 noteEl.textContent =
                     "※担当者を選択すると、今期の対象期間データのみを入力欄へ復帰できます。";
                 updateDaysSummary();
@@ -610,13 +602,13 @@
 
             guideEl.innerHTML =
                 `<strong>${empInfo.name} さん</strong>（発生日：${grantLabel}）／<strong>今期の対象期間：${startSlash} ～ ${endSlash}</strong><br>` +
-                `今期の対象期間内のデータのみを表示・復帰・修正します（新規登録時は換算日数の合計が5日以上必要です）。`;
+                `今期の対象期間内のデータのみを表示・復帰・修正します（合計5日未満では登録できません）。`;
 
             const records = getCurrentTermRecordsForEmployee(empInfo.id);
             if (records.length > 0) {
                 noteEl.textContent = `※今期の対象期間（${startSlash} ～ ${endSlash}）のデータが ${records.length} 件あります。`;
             } else {
-                noteEl.textContent = `※今期の対象期間（${startSlash} ～ ${endSlash}）の保存データはありません（新規登録：合計5日以上必要）。`;
+                noteEl.textContent = `※今期の対象期間（${startSlash} ～ ${endSlash}）の保存データはありません（合計5日以上必要）。`;
             }
             updateDaysSummary();
         }
@@ -795,25 +787,23 @@
                 }
             }
 
-            const existingForEmp = getCurrentTermRecordsForEmployee(empId);
-            const isNewRegistration = existingForEmp.length === 0;
+            // 新規・上書き問わず、合計5日未満の場合は登録不可
+            const totalDays = rowsData.reduce((acc, item) => {
+                const v = parseFloat(item.days);
+                return acc + (isNaN(v) ? 0 : v);
+            }, 0);
+            const roundedTotal = Math.round(totalDays * 100) / 100;
+            const shortage = Math.round((MIN_REQUIRED_DAYS - roundedTotal) * 100) / 100;
 
-            if (isNewRegistration) {
-                const totalDays = rowsData.reduce((acc, item) => {
-                    const v = parseFloat(item.days);
-                    return acc + (isNaN(v) ? 0 : v);
-                }, 0);
-                const roundedTotal = Math.round(totalDays * 100) / 100;
-                const shortage = Math.round((MIN_NEW_REGISTRATION_DAYS - roundedTotal) * 100) / 100;
-
-                if (shortage > 0.0001) {
-                    alert(
-                        `新規登録は合計5日以上必要です（現在 ${roundedTotal} 日／あと ${shortage} 日不足）。\n合計5日以上になるよう入力してください。`
-                    );
-                    return;
-                }
+            if (shortage > 0.0001) {
+                updateDaysSummary();
+                alert(
+                    `換算日数の合計が5日未満（現在 ${roundedTotal} 日／あと ${shortage} 日不足）のため登録できません。\n合計5日以上になるよう入力してください。`
+                );
+                return;
             }
 
+            const existingForEmp = getCurrentTermRecordsForEmployee(empId);
             const overwriteTargets = [];
 
             rowsData.forEach((item, idx) => {
