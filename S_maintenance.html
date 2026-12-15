@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>管理者メンテナンス - 社員データ管理</title>
+    <title>管理者メンテナンス - 社員データ・パスワード・高ストレス管理</title>
     <!-- SheetJS (Excel読み書き用ライブラリ) -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <style>
@@ -24,7 +24,7 @@
             line-height: 1.6;
         }
         .container {
-            max-width: 700px;
+            max-width: 900px;
             margin: 40px auto;
             background: var(--card-bg);
             padding: 30px;
@@ -52,7 +52,7 @@
         .form-group {
             margin-bottom: 15px;
         }
-        input[type="file"] {
+        select, input[type="file"] {
             width: 100%;
             padding: 10px;
             font-size: 16px;
@@ -65,27 +65,39 @@
             background-color: var(--primary-color);
             color: white;
             border: none;
-            padding: 12px 24px;
-            font-size: 16px;
+            padding: 10px 20px;
+            font-size: 15px;
             border-radius: 6px;
             cursor: pointer;
             font-weight: bold;
             transition: background-color 0.2s;
+            margin-right: 8px;
+            margin-bottom: 6px;
         }
         button:hover {
             background-color: var(--primary-hover);
         }
+        button:disabled {
+            background-color: #cbd5e0;
+            cursor: not-allowed;
+        }
         button.secondary {
             background-color: #718096;
         }
-        button.secondary:hover {
+        button.secondary:hover:not(:disabled) {
             background-color: #4a5568;
         }
         button.success {
             background-color: #38a169;
         }
-        button.success:hover {
+        button.success:hover:not(:disabled) {
             background-color: #2f855a;
+        }
+        button.danger {
+            background-color: #c53030;
+        }
+        button.danger:hover:not(:disabled) {
+            background-color: #9b2c2c;
         }
         .desc {
             font-size: 13px;
@@ -110,6 +122,26 @@
             font-size: 14px;
             font-weight: bold;
         }
+        .table-wrap {
+            overflow-x: auto;
+            margin-top: 15px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            font-size: 13px;
+        }
+        th, td {
+            border: 1px solid var(--border-color);
+            padding: 8px 10px;
+            text-align: left;
+            white-space: nowrap;
+        }
+        th {
+            background-color: #edf2f7;
+            color: #1a202c;
+        }
     </style>
 </head>
 <body>
@@ -118,8 +150,8 @@
 
     <div class="container">
         <h2>⚙️ 管理者メンテナンスページ</h2>
-        <p class="desc"><strong>ストレスチェック対象者</strong> のデータをメンテナンスします。</p>
-        
+        <p class="desc"><strong>ストレスチェック対象者</strong> のデータ・閲覧用パスワード・高ストレス対象者一覧を管理します。</p>
+
         <div class="admin-box">
             <!-- ダウンロード機能 -->
             <div style="margin-bottom: 30px;">
@@ -132,13 +164,41 @@
             <hr style="border: 0; border-top: 1px solid #feebc8; margin: 20px 0;">
 
             <!-- アップロード（一括入替）機能 -->
-            <div>
+            <div style="margin-bottom: 30px;">
                 <h3>📤 社員データの一括入替（アップロード）</h3>
                 <p class="desc">現在の名簿のExcelファイルを選択し、既存のリストを更新します。</p>
                 <div class="form-group">
                     <input type="file" id="employeeExcelFile" accept=".xlsx, .xls, .csv">
                 </div>
                 <button type="button" class="success" onclick="uploadEmployeeExcel()">選択したファイルで名簿の更新を実行</button>
+            </div>
+
+            <hr style="border: 0; border-top: 1px solid #feebc8; margin: 20px 0;">
+
+            <!-- パスワード削除（リセット）機能：回答済み社員のみ対象 -->
+            <div style="margin-bottom: 30px;">
+                <h3>🔑 閲覧用パスワードの削除（リセット）</h3>
+                <p class="desc">回答済みの担当者の中から対象を選び、登録済みパスワード（passシート）を削除します。削除後、本人が結果閲覧画面から新しいパスワードを設定して閲覧できます。</p>
+                <div class="form-group">
+                    <select id="deletePwEmployeeSelect">
+                        <option value="">-- 回答済みの担当者を選択してください --</option>
+                    </select>
+                </div>
+                <button type="button" class="danger" onclick="deleteEmployeePassword()">選択した担当者のパスワードを削除</button>
+                <div id="deletePwStatus" class="status-msg" style="color: #c53030;"></div>
+            </div>
+
+            <hr style="border: 0; border-top: 1px solid #feebc8; margin: 20px 0;">
+
+            <!-- 高ストレス対象者一覧の作成・取得機能 -->
+            <div>
+                <h3>🚨 高ストレス対象者一覧の作成・取得</h3>
+                <p class="desc">回答済みデータ（DATAシート）から負担目安に該当する対象者を抽出し、一覧表示とExcel（.xlsx）ダウンロードを行います。</p>
+                <button type="button" onclick="fetchHighStressList()">高ストレス対象者一覧を作成・表示</button>
+                <button type="button" class="success" id="exportHighStressBtn" onclick="downloadHighStressExcel()" disabled>高ストレス一覧をExcelダウンロード</button>
+                <div id="highStressStatus" class="status-msg" style="color: #2d3748;"></div>
+
+                <div id="highStressResultArea" class="table-wrap" style="display: none;"></div>
             </div>
         </div>
 
@@ -148,12 +208,12 @@
     </div>
 
     <script>
-        // ★ご自身のGASのウェブアプリURLに書き換えてください
-        const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyGTP02YkBmGC4gc_ujaSvVv5QRExA-vPS7mlvhbwz0PQ4dTKrV9ejtf0l1VR1ubgSoLw/exec";
+        const GAS_API_URL = "https://script.google.com/macros/s/AKfycbzdPJRLWj30dPRZ97qpIvLNyuYRjHTRFRXBUn6uQk07_QhC0yQQWoWKMaHl4UMQWF_G/exec";
 
         let allEmployees = [];
+        let completedIds = new Set();
+        let currentHighStressList = [];
 
-        // ページ読み込み時に現在の社員データを取得しておく（ダウンロード用）
         window.onload = function() {
             fetchEmployeesData();
         };
@@ -163,16 +223,19 @@
             statusEl.textContent = "サーバーからデータを読み込み中...";
 
             const callbackName = 'handleAdminData_' + Math.round(Math.random() * 100000);
-            
+
             window[callbackName] = function(data) {
                 statusEl.textContent = "";
                 if (data.error) {
                     alert('エラー: ' + data.error);
                     return;
                 }
-                allEmployees = data.employees;
-                statusEl.textContent = `読込完了（現在 ${allEmployees.length} 件の社員データ登録済）`;
-                
+                allEmployees = data.employees || [];
+                completedIds = new Set((data.completedIds || []).map(id => String(id).trim()));
+
+                initDeletePwSelect();
+                statusEl.textContent = `読込完了（現在 ${allEmployees.length} 件の社員データ登録済 / 回答済 ${completedIds.size} 件）`;
+
                 delete window[callbackName];
                 scriptTag.remove();
             };
@@ -186,7 +249,188 @@
             document.body.appendChild(scriptTag);
         }
 
-        // EMPLOYEEデータをエクセルとしてダウンロード
+        function initDeletePwSelect() {
+            const sel = document.getElementById('deletePwEmployeeSelect');
+            sel.innerHTML = '<option value="">-- 回答済みの担当者を選択してください --</option>';
+
+            const completedEmployees = allEmployees.filter(emp =>
+                completedIds.has(String(emp.id1).trim())
+            );
+
+            if (completedEmployees.length === 0) {
+                const opt = document.createElement('option');
+                opt.value = "";
+                opt.disabled = true;
+                opt.textContent = "（回答済みの担当者がまだいません）";
+                sel.appendChild(opt);
+                return;
+            }
+
+            completedEmployees.forEach(emp => {
+                const opt = document.createElement('option');
+                opt.value = emp.id1;
+                opt.textContent = `${emp.name} （ID: ${emp.id1} / 職場: ${emp.deptName || '-'}）`;
+                sel.appendChild(opt);
+            });
+        }
+
+        function deleteEmployeePassword() {
+            const sel = document.getElementById('deletePwEmployeeSelect');
+            const empId = String(sel.value || "").trim();
+            const statusEl = document.getElementById('deletePwStatus');
+
+            if (!empId) {
+                alert('パスワードを削除する担当者を選択してください。');
+                return;
+            }
+
+            const emp = allEmployees.find(e => String(e.id1).trim() === empId);
+            const empLabel = emp ? `${emp.name}（ID: ${empId}）` : `ID: ${empId}`;
+
+            if (!confirm(`${empLabel} の閲覧用パスワードを削除しますか？\n削除後、本人が結果閲覧画面から新しいパスワードを設定できるようになります。`)) {
+                return;
+            }
+
+            document.getElementById('loading').style.display = 'block';
+            statusEl.textContent = "";
+
+            fetch(GAS_API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({
+                    action: "deletePassword",
+                    employeeId: empId
+                })
+            })
+            .then(response => response.json())
+            .then(res => {
+                document.getElementById('loading').style.display = 'none';
+                if (res.success) {
+                    statusEl.textContent = `${empLabel} のパスワードを削除しました。`;
+                    alert(`${empLabel} のパスワードを削除しました。`);
+                    sel.value = "";
+                } else {
+                    throw new Error(res.error || '不明なエラー');
+                }
+            })
+            .catch(error => {
+                document.getElementById('loading').style.display = 'none';
+                alert('パスワードの削除に失敗しました: ' + error.message);
+            });
+        }
+
+        function fetchHighStressList() {
+            const statusEl = document.getElementById('highStressStatus');
+            const resultArea = document.getElementById('highStressResultArea');
+            const exportBtn = document.getElementById('exportHighStressBtn');
+
+            document.getElementById('loading').style.display = 'block';
+            statusEl.textContent = "回答データを集計して高ストレス対象者を抽出中...";
+
+            fetch(GAS_API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({ action: "getHighStressList" })
+            })
+            .then(response => response.json())
+            .then(res => {
+                document.getElementById('loading').style.display = 'none';
+                if (!res.success) {
+                    throw new Error(res.error || '集計に失敗しました');
+                }
+
+                currentHighStressList = res.highStressList || [];
+                const totalAnswered = res.totalAnswered || 0;
+
+                statusEl.textContent = `集計完了：回答済み ${totalAnswered} 名中、高ストレス該当 ${currentHighStressList.length} 名`;
+                exportBtn.disabled = currentHighStressList.length === 0;
+
+                if (currentHighStressList.length === 0) {
+                    resultArea.style.display = 'block';
+                    resultArea.innerHTML = '<p class="desc" style="margin: 8px 0;">該当する対象者はありませんでした。</p>';
+                    return;
+                }
+
+                let rowsHtml = '';
+                currentHighStressList.forEach((item, idx) => {
+                    rowsHtml += `
+                        <tr>
+                            <td>${idx + 1}</td>
+                            <td>${item.employeeId}</td>
+                            <td>${item.employeeName}</td>
+                            <td>${item.deptName || '-'}</td>
+                            <td>${item.gender || '-'}</td>
+                            <td>${item.avgScore}</td>
+                            <td>${item.areaA}</td>
+                            <td>${item.areaB}</td>
+                            <td>${item.areaC}</td>
+                            <td>${item.reason}</td>
+                            <td>${item.submittedAt || '-'}</td>
+                        </tr>
+                    `;
+                });
+
+                resultArea.style.display = 'block';
+                resultArea.innerHTML = `
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>No.</th>
+                                <th>社員ID</th>
+                                <th>氏名</th>
+                                <th>職場名</th>
+                                <th>性別</th>
+                                <th>平均点</th>
+                                <th>領域A</th>
+                                <th>領域B</th>
+                                <th>領域C</th>
+                                <th>抽出目安</th>
+                                <th>回答日時</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                `;
+            })
+            .catch(error => {
+                document.getElementById('loading').style.display = 'none';
+                statusEl.textContent = "";
+                alert('高ストレス一覧の取得に失敗しました: ' + error.message);
+            });
+        }
+
+        function downloadHighStressExcel() {
+            if (!currentHighStressList || currentHighStressList.length === 0) {
+                alert('ダウンロードする高ストレス対象者データがありません。先に一覧を作成してください。');
+                return;
+            }
+
+            const header = [
+                "No.", "社員ID", "氏名", "職場名", "性別",
+                "平均回答点", "領域A合計", "領域B合計", "領域C合計",
+                "抽出目安", "回答日時"
+            ];
+            const rows = currentHighStressList.map((item, idx) => [
+                idx + 1,
+                item.employeeId,
+                item.employeeName,
+                item.deptName || "",
+                item.gender || "",
+                item.avgScore,
+                item.areaA,
+                item.areaB,
+                item.areaC,
+                item.reason,
+                item.submittedAt || ""
+            ]);
+
+            const ws = XLSX.utils.aoa_to_sheet([header, ...rows]);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "高ストレス対象者");
+
+            XLSX.writeFile(wb, "高ストレス対象者一覧.xlsx");
+        }
+
         function downloadEmployeeExcel() {
             if (allEmployees.length === 0) {
                 alert('ダウンロードする社員データがまだ読み込まれていないか、データが存在しません。');
@@ -206,7 +450,6 @@
             XLSX.writeFile(wb, "EMPLOYEE_DATA.xlsx");
         }
 
-        // 選択したエクセルファイルをアップロードしてすべて入替
         function uploadEmployeeExcel() {
             const fileInput = document.getElementById('employeeExcelFile');
             if (fileInput.files.length === 0) {
@@ -225,12 +468,11 @@
                 try {
                     const data = new Uint8Array(e.target.result);
                     const workbook = XLSX.read(data, { type: 'array' });
-                    
+
                     const firstSheetName = workbook.SheetNames[0];
                     const worksheet = workbook.Sheets[firstSheetName];
                     const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
-                    
-                    // ヘッダー行らしきものがあればスキップ
+
                     let rows = jsonData.filter(row => row.length > 0);
                     if (rows.length > 0) {
                         const firstRowStr = String(rows[0][0]);
@@ -253,6 +495,7 @@
 
                     fetch(GAS_API_URL, {
                         method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                         body: JSON.stringify(payload)
                     })
                     .then(response => response.json())
