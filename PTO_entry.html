@@ -210,7 +210,7 @@
         <!-- スプレッドシートの対象開始日を基準とした案内 -->
         <div class="info-banner" id="periodGuideBanner">
             <div id="periodGuideText">
-                スプレッドシートの対象開始日を基準に今期の対象期間のみを表示・復帰します。各自が自分の発生日を確認し、今期の対象期間（1年以内）の日付を入力してください（対象開始日以前・1年超過はエラーになり、合計5日未満では登録できません）。
+                スプレッドシートの対象開始日を基準に今期の対象期間のみを表示・復帰します。各自が自分の発生日を確認し、今期の対象期間（1年以内）の日付を入力してください（対象開始日以前・1年超過や日付重複はエラーになり、合計5日未満では登録できません）。
             </div>
         </div>
 
@@ -346,6 +346,7 @@
                 tbody.appendChild(createRowElement(i));
             }
             renumberRows();
+            highlightDuplicateDates();
             updateDaysSummary();
         }
 
@@ -355,6 +356,7 @@
             const newTr = createRowElement(nextNum);
             tbody.appendChild(newTr);
             renumberRows();
+            highlightDuplicateDates();
             updateDaysSummary();
             return newTr;
         }
@@ -369,6 +371,7 @@
             tr.querySelector('.row-category').value = "";
             tr.querySelector('.row-hours').value = "";
             tr.querySelector('.row-days').value = "";
+            highlightDuplicateDates();
             updateDaysSummary();
             checkAutoAddRowWhenFiveFilled();
         }
@@ -384,6 +387,7 @@
             }
 
             renumberRows();
+            highlightDuplicateDates();
             updateDaysSummary();
             checkAutoAddRowWhenFiveFilled();
         }
@@ -401,7 +405,51 @@
             });
         }
 
+        // 画面内の取得日重複を検索（重複がある場合は詳細メッセージを返す）
+        function findDuplicateDateError() {
+            const trList = Array.from(document.querySelectorAll('#inputRowsBody tr'));
+            const seen = {};
+            const dupDetails = [];
+
+            trList.forEach((tr, idx) => {
+                const dateVal = String(tr.querySelector('.row-date').value || "").trim();
+                if (!dateVal) return;
+                const rowNo = idx + 1;
+                if (seen[dateVal]) {
+                    dupDetails.push(`取得日「${dateVal}」が ${seen[dateVal]}行目 と ${rowNo}行目 で重複しています`);
+                } else {
+                    seen[dateVal] = rowNo;
+                }
+            });
+
+            if (dupDetails.length > 0) {
+                return `同一の取得日が重複しています：\n・${dupDetails.join('\n・')}\n重複を解消してください。`;
+            }
+            return "";
+        }
+
+        function highlightDuplicateDates() {
+            const trList = Array.from(document.querySelectorAll('#inputRowsBody tr'));
+            const countByDate = {};
+            trList.forEach(tr => {
+                const d = String(tr.querySelector('.row-date').value || "").trim();
+                if (d) {
+                    countByDate[d] = (countByDate[d] || 0) + 1;
+                }
+            });
+
+            const empId = String(document.getElementById('employeeSelect').value || "").trim();
+            trList.forEach(tr => {
+                const inputEl = tr.querySelector('.row-date');
+                const d = String(inputEl.value || "").trim();
+                const periodErr = d ? checkAcquiredDateError(empId, d) : "";
+                const isDup = d && countByDate[d] > 1;
+                inputEl.style.borderColor = (periodErr || isDup) ? "#c53030" : "";
+            });
+        }
+
         function onRowFieldChanged(el, shouldValidateDate) {
+            highlightDuplicateDates();
             if (shouldValidateDate && el && el.classList.contains('row-date')) {
                 validateRowDate(el);
             }
@@ -524,10 +572,24 @@
 
         function validateRowDate(inputEl) {
             const empId = String(document.getElementById('employeeSelect').value || "").trim();
-            const errMsg = checkAcquiredDateError(empId, inputEl.value);
-            if (errMsg) {
+            const dateVal = String(inputEl.value || "").trim();
+            if (!dateVal) {
+                inputEl.style.borderColor = "";
+                return;
+            }
+
+            const periodErr = checkAcquiredDateError(empId, dateVal);
+            if (periodErr) {
                 inputEl.style.borderColor = "#c53030";
-                alert(errMsg);
+                alert(periodErr);
+                return;
+            }
+
+            const trList = Array.from(document.querySelectorAll('#inputRowsBody tr'));
+            const dupCount = trList.filter(tr => String(tr.querySelector('.row-date').value || "").trim() === dateVal).length;
+            if (dupCount > 1) {
+                inputEl.style.borderColor = "#c53030";
+                alert(`取得日「${dateVal}」が他の行と重複しています。別の取得日を指定してください。`);
             } else {
                 inputEl.style.borderColor = "";
             }
@@ -589,7 +651,7 @@
 
             if (!empInfo) {
                 guideEl.textContent =
-                    "スプレッドシートの対象開始日を基準に今期の対象期間のみを表示・復帰します。各自が自分の発生日を確認し、今期の対象期間（1年以内）の日付を入力してください（対象開始日以前・1年超過はエラーになり、合計5日未満では登録できません）。";
+                    "スプレッドシートの対象開始日を基準に今期の対象期間のみを表示・復帰します。各自が自分の発生日を確認し、今期の対象期間（1年以内）の日付を入力してください（対象開始日以前・1年超過や日付重複はエラーになり、合計5日未満では登録できません）。";
                 noteEl.textContent =
                     "※担当者を選択すると、今期の対象期間データのみを入力欄へ復帰できます。";
                 updateDaysSummary();
@@ -602,7 +664,7 @@
 
             guideEl.innerHTML =
                 `<strong>${empInfo.name} さん</strong>（発生日：${grantLabel}）／<strong>今期の対象期間：${startSlash} ～ ${endSlash}</strong><br>` +
-                `今期の対象期間内のデータのみを表示・復帰・修正します（合計5日未満では登録できません）。`;
+                `今期の対象期間内のデータのみを表示・復帰・修正します（日付重複・合計5日未満では登録できません）。`;
 
             const records = getCurrentTermRecordsForEmployee(empInfo.id);
             if (records.length > 0) {
@@ -728,6 +790,7 @@
                 }
             });
 
+            highlightDuplicateDates();
             updateDaysSummary();
         }
 
@@ -769,6 +832,13 @@
                 return;
             }
 
+            highlightDuplicateDates();
+            const dupErr = findDuplicateDateError();
+            if (dupErr) {
+                alert(dupErr);
+                return;
+            }
+
             const rowsData = collectRowsData();
             if (rowsData.length === 0) {
                 alert('保存するデータを1行以上入力してください。');
@@ -787,7 +857,6 @@
                 }
             }
 
-            // 新規・上書き問わず、合計5日未満の場合は登録不可
             const totalDays = rowsData.reduce((acc, item) => {
                 const v = parseFloat(item.days);
                 return acc + (isNaN(v) ? 0 : v);
