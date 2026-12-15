@@ -435,6 +435,11 @@
       elSubmitBtn.addEventListener('click', submitRequests);
     }
 
+    function findDuplicateRowIndex(targetDate, excludeRowId) {
+      if (!targetDate) return -1;
+      return rowsData.findIndex(r => r.id !== excludeRowId && r.leaveDate === targetDate);
+    }
+
     function renderRows() {
       elRowsBody.innerHTML = '';
 
@@ -454,15 +459,35 @@
         inputDate.value = row.leaveDate;
         inputDate.addEventListener('change', () => {
           const val = inputDate.value;
-          if (val && holidayMap.has(val)) {
+          if (!val) {
+            row.leaveDate = '';
+            setMessage('', '');
+            recalcAll({ autoAdd: true });
+            return;
+          }
+
+          // 会社休日チェック
+          if (holidayMap.has(val)) {
             const hName = holidayMap.get(val);
             row.leaveDate = '';
             inputDate.value = '';
             setMessage('error', `${idx + 1}行目の ${val} は会社休日（${hName}）のため選択できません。`);
-          } else {
-            row.leaveDate = val;
-            setMessage('', '');
+            recalcAll({ autoAdd: false });
+            return;
           }
+
+          // 同一日付の重複チェック
+          const dupIdx = findDuplicateRowIndex(val, row.id);
+          if (dupIdx !== -1) {
+            row.leaveDate = '';
+            inputDate.value = '';
+            setMessage('error', `エラー：取得日 ${val} は既に ${dupIdx + 1} 行目で選択されています。同じ日付は選択できません。`);
+            recalcAll({ autoAdd: false });
+            return;
+          }
+
+          row.leaveDate = val;
+          setMessage('', '');
           recalcAll({ autoAdd: true });
         });
         tdDate.appendChild(inputDate);
@@ -507,6 +532,7 @@
         btnDel.addEventListener('click', () => {
           if (rowsData.length <= 1) return;
           rowsData = rowsData.filter(r => r.id !== row.id);
+          setMessage('', '');
           renderRows();
           recalcAll({ autoAdd: false });
         });
@@ -661,8 +687,8 @@
       const sample = Array.from(holidayMap.entries()).slice(0, 3)
         .map(([d, n]) => `${d}（${n}）`).join('、');
       elHolidayHint.textContent = sample
-        ? `会社休日は選択不可（例: ${sample}）`
-        : '会社休日は選択不可';
+        ? `会社休日・同一日付は選択不可（例: ${sample}）`
+        : '会社休日・同一日付は選択不可';
     }
 
     async function submitRequests() {
@@ -679,7 +705,9 @@
         return;
       }
 
+      const seenDates = new Set();
       const items = [];
+
       for (let i = 0; i < targetRows.length; i++) {
         const r = targetRows[i];
         if (holidayMap.has(r.leaveDate)) {
@@ -687,6 +715,12 @@
           setMessage('error', `${r.leaveDate} は会社休日（${hName}）のため送信できません。`);
           return;
         }
+        if (seenDates.has(r.leaveDate)) {
+          setMessage('error', `エラー：取得日 ${r.leaveDate} が重複しています。同じ日付は送信できません。`);
+          return;
+        }
+        seenDates.add(r.leaveDate);
+
         const calc = calcLeaveValues(r.leaveType, emp.workHoursPerDay);
         items.push({
           leaveDate: r.leaveDate,
