@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>申請入力フォーム（申請一時保存・対象期間判定）</title>
+    <title>申請入力フォーム（5行入力・追加・復帰・上書き確認）</title>
     <style>
         :root {
             --primary-color: #2b6cb0;
@@ -22,7 +22,7 @@
             line-height: 1.6;
         }
         .container {
-            max-width: 760px;
+            max-width: 920px;
             margin: 0 auto;
             background: var(--card-bg);
             padding: 30px;
@@ -62,20 +62,15 @@
         .form-group {
             margin-bottom: 18px;
         }
-        .grid-2 {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 14px;
-        }
         label {
             display: block;
             font-weight: bold;
             margin-bottom: 6px;
         }
-        select, input[type="date"], input[type="text"], input[type="number"] {
+        select, input[type="date"], input[type="number"] {
             width: 100%;
-            padding: 10px;
-            font-size: 15px;
+            padding: 8px 10px;
+            font-size: 14px;
             border: 1px solid var(--border-color);
             border-radius: 6px;
             background-color: #fff;
@@ -87,19 +82,58 @@
             color: #4a5568;
             margin-top: 6px;
         }
-        .restore-box {
-            display: none;
-            background: #fffaf0;
-            border: 1px solid #fbd38d;
-            border-radius: 8px;
-            padding: 14px;
-            margin-bottom: 18px;
+        .table-wrap {
+            overflow-x: auto;
+            margin-top: 10px;
+        }
+        table.input-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            font-size: 14px;
+        }
+        table.input-table th,
+        table.input-table td {
+            border: 1px solid var(--border-color);
+            padding: 8px;
+            text-align: left;
+            vertical-align: middle;
+        }
+        table.input-table th {
+            background-color: #edf2f7;
+            color: #1a202c;
+            white-space: nowrap;
+        }
+        table.input-table td.row-no {
+            text-align: center;
+            font-weight: bold;
+            width: 48px;
+            background-color: #f8fafc;
+        }
+        table.input-table td.row-action {
+            text-align: center;
+            width: 72px;
+            white-space: nowrap;
+        }
+        .row-btn {
+            padding: 6px 10px;
+            font-size: 12px;
+            border-radius: 4px;
+        }
+        .toolbar-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+            flex-wrap: wrap;
+            gap: 10px;
         }
         .button-group {
             display: flex;
             justify-content: flex-end;
             gap: 12px;
             margin-top: 24px;
+            flex-wrap: wrap;
         }
         button {
             background-color: var(--primary-color);
@@ -119,6 +153,20 @@
         }
         button.secondary:hover {
             background-color: #4a5568;
+        }
+        button.success {
+            background-color: #38a169;
+        }
+        button.success:hover {
+            background-color: #2f855a;
+        }
+        button.outline-btn {
+            background-color: #fff;
+            color: var(--primary-color);
+            border: 1px solid var(--primary-color);
+        }
+        button.outline-btn:hover {
+            background-color: #ebf8ff;
         }
         #loading {
             display: none;
@@ -151,65 +199,49 @@
         </div>
 
         <form id="applyForm" onsubmit="submitApplication(event)">
-            <input type="hidden" id="requestIdInput" value="">
-
             <div class="form-group">
                 <label for="employeeSelect">担当者（社員コード・氏名）</label>
                 <select id="employeeSelect" onchange="onEmployeeSelected()">
                     <option value="">-- 担当者を選択してください --</option>
                 </select>
                 <div class="status-note" id="restoreStatusNote">
-                    ※現対象期間で「申請一時保存」にある担当者を選ぶと、保存済みデータを入力欄へ復帰できます。
+                    ※現対象期間で保存済みの担当者を選ぶと、保存データ各行へ値を復帰できます。
                 </div>
             </div>
 
-            <!-- 現対象期間の複数明細がある場合も選べる復帰エリア -->
-            <div id="restoreBox" class="restore-box">
-                <label for="restoreRecordSelect">現対象期間の保存済みデータから復帰</label>
-                <select id="restoreRecordSelect" onchange="applySelectedRestoreRecord()">
-                    <option value="">-- 復帰するデータを選択してください --</option>
-                </select>
+            <div class="table-wrap">
+                <table class="input-table">
+                    <thead>
+                        <tr>
+                            <th>行</th>
+                            <th>取得日</th>
+                            <th>区分</th>
+                            <th>時間数</th>
+                            <th>換算日数</th>
+                            <th>行操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inputRowsBody"></tbody>
+                </table>
             </div>
 
-            <div class="grid-2">
-                <div class="form-group">
-                    <label for="acquiredDateInput">取得日</label>
-                    <input type="date" id="acquiredDateInput" required>
-                </div>
-
-                <div class="form-group">
-                    <label for="categoryInput">区分</label>
-                    <select id="categoryInput">
-                        <option value="">-- 選択してください --</option>
-                        <option value="1日">1日</option>
-                        <option value="半日">半日</option>
-                        <option value="時間">時間</option>
-                    </select>
-                </div>
-            </div>
-
-            <div class="grid-2">
-                <div class="form-group">
-                    <label for="hoursInput">時間数</label>
-                    <input type="number" step="0.01" id="hoursInput" placeholder="例：7.75">
-                </div>
-
-                <div class="form-group">
-                    <label for="daysInput">換算日数</label>
-                    <input type="number" step="0.01" id="daysInput" placeholder="例：1 または 0.5">
-                </div>
+            <div class="toolbar-row">
+                <button type="button" class="outline-btn" onclick="addInputRow()">＋ 行を追加</button>
+                <span class="status-note">※初期表示は5行です。必要に応じて行を追加できます。</span>
             </div>
 
             <div class="button-group">
-                <button type="button" class="secondary" onclick="clearFormFields()">入力クリア</button>
-                <button type="submit">申請一時保存へ保存する</button>
+                <button type="button" class="secondary" onclick="clearAllRows()">入力クリア（5行）</button>
+                <button type="submit">申請一時保存へ登録・保存</button>
             </div>
         </form>
     </div>
 
     <script>
         // ★ご自身のGASウェブアプリURLに書き換えてください
-        const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwDlF9zTBh_2wxbeXAAiyE22Y81tDo3QhKXRPYgImuf6QJwHIhYVTHTb9mjKrENqOPztw/exec";
+        const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxqXJ3UoseB5u057E3M4VfnX9L7cKI8QYSujRKS8JyYq381IHHXxdPp72Ol-2gidzHiJw/exec";
+
+        const INITIAL_ROW_COUNT = 5;
 
         let periodLabel = "";
         let periodStartDate = "";
@@ -218,6 +250,7 @@
         let currentSubmissions = {};
 
         window.onload = function() {
+            resetRowsToCount(INITIAL_ROW_COUNT);
             loadInitialData();
         };
 
@@ -229,6 +262,84 @@
 
         function hideLoading() {
             document.getElementById('loading').style.display = 'none';
+        }
+
+        function createRowElement(rowNum) {
+            const tr = document.createElement('tr');
+            tr.dataset.requestId = "";
+            tr.innerHTML = `
+                <td class="row-no">${rowNum}</td>
+                <td><input type="date" class="row-date"></td>
+                <td>
+                    <select class="row-category" onchange="onCategoryChanged(this)">
+                        <option value="">-- 選択 --</option>
+                        <option value="1日">1日</option>
+                        <option value="半日">半日</option>
+                        <option value="時間">時間</option>
+                    </select>
+                </td>
+                <td><input type="number" step="0.01" class="row-hours" placeholder="例：7.75"></td>
+                <td><input type="number" step="0.01" class="row-days" placeholder="例：1 または 0.5"></td>
+                <td class="row-action">
+                    <button type="button" class="secondary row-btn" onclick="clearSingleRow(this)">クリア</button>
+                </td>
+            `;
+            return tr;
+        }
+
+        function resetRowsToCount(count) {
+            const tbody = document.getElementById('inputRowsBody');
+            tbody.innerHTML = "";
+            const targetCount = Math.max(INITIAL_ROW_COUNT, count);
+            for (let i = 1; i <= targetCount; i++) {
+                tbody.appendChild(createRowElement(i));
+            }
+            renumberRows();
+        }
+
+        function addInputRow() {
+            const tbody = document.getElementById('inputRowsBody');
+            const nextNum = tbody.rows.length + 1;
+            tbody.appendChild(createRowElement(nextNum));
+            renumberRows();
+        }
+
+        function clearSingleRow(btnEl) {
+            const tr = btnEl.closest('tr');
+            if (!tr) return;
+            tr.dataset.requestId = "";
+            tr.querySelector('.row-date').value = "";
+            tr.querySelector('.row-category').value = "";
+            tr.querySelector('.row-hours').value = "";
+            tr.querySelector('.row-days').value = "";
+        }
+
+        function clearAllRows() {
+            resetRowsToCount(INITIAL_ROW_COUNT);
+            document.getElementById('restoreStatusNote').textContent =
+                "※入力欄を5行の初期状態にクリアしました。";
+        }
+
+        function renumberRows() {
+            const rows = document.querySelectorAll('#inputRowsBody tr');
+            rows.forEach((tr, idx) => {
+                tr.querySelector('.row-no').textContent = String(idx + 1);
+            });
+        }
+
+        function onCategoryChanged(selectEl) {
+            const tr = selectEl.closest('tr');
+            if (!tr) return;
+            const hoursInput = tr.querySelector('.row-hours');
+            const daysInput = tr.querySelector('.row-days');
+
+            if (selectEl.value === "1日") {
+                if (!hoursInput.value) hoursInput.value = "7.75";
+                if (!daysInput.value) daysInput.value = "1";
+            } else if (selectEl.value === "半日") {
+                if (!hoursInput.value) hoursInput.value = "3.88";
+                if (!daysInput.value) daysInput.value = "0.5";
+            }
         }
 
         function loadInitialData() {
@@ -286,6 +397,7 @@
 
         function populateEmployeeSelect() {
             const sel = document.getElementById('employeeSelect');
+            const prevVal = sel.value;
             sel.innerHTML = '<option value="">-- 担当者を選択してください --</option>';
 
             employees.forEach(emp => {
@@ -298,113 +410,141 @@
                     : `${emp.name}（コード: ${empId}）`;
                 sel.appendChild(opt);
             });
+
+            if (prevVal) {
+                sel.value = prevVal;
+            }
         }
 
-        // 担当者選択時：現対象期間のデータがあれば復帰候補を表示・入力欄へ復帰
+        // 担当者選択時：現対象期間のデータがあれば各行へ一括復帰
         function onEmployeeSelected() {
             const empId = String(document.getElementById('employeeSelect').value || "").trim();
             const noteEl = document.getElementById('restoreStatusNote');
-            const restoreBox = document.getElementById('restoreBox');
-            const restoreSel = document.getElementById('restoreRecordSelect');
-
-            document.getElementById('requestIdInput').value = "";
 
             if (!empId) {
-                restoreBox.style.display = 'none';
-                restoreSel.innerHTML = '<option value="">-- 復帰するデータを選択してください --</option>';
-                noteEl.textContent = "※現対象期間で「申請一時保存」にある担当者を選ぶと、保存済みデータを入力欄へ復帰できます。";
+                resetRowsToCount(INITIAL_ROW_COUNT);
+                noteEl.textContent = "※現対象期間で保存済みの担当者を選ぶと、保存データ各行へ値を復帰できます。";
                 return;
             }
 
             const records = currentSubmissions[empId] || [];
             if (records.length === 0) {
-                restoreBox.style.display = 'none';
-                restoreSel.innerHTML = '<option value="">-- 復帰するデータを選択してください --</option>';
-                clearFormFields();
+                resetRowsToCount(INITIAL_ROW_COUNT);
                 noteEl.textContent = `※${periodLabel} の一時保存データはありません（昨年分データは除外されています）。`;
                 return;
             }
 
-            restoreSel.innerHTML = '<option value="">-- 復帰するデータを選択してください --</option>';
-            records.forEach((rec, idx) => {
-                const opt = document.createElement('option');
-                opt.value = String(idx);
-                opt.textContent = `取得日: ${rec.acquiredDate} / 区分: ${rec.category} / 時間: ${rec.hours} / 換算: ${rec.days}`;
-                restoreSel.appendChild(opt);
-            });
-            restoreBox.style.display = 'block';
+            const empObj = employees.find(e => String(e.id).trim() === empId);
+            const empName = empObj ? empObj.name : (records[0].employeeName || empId);
 
-            const latest = records[records.length - 1];
             const ok = confirm(
-                `${latest.employeeName} さんの${periodLabel}の保存データ（取得日: ${latest.acquiredDate} / ${latest.category}）が見つかりました。\n入力欄に内容を復帰しますか？`
+                `${empName} さんの${periodLabel}の保存データ（${records.length}件）が見つかりました。\n入力欄の各行へ値を復帰しますか？`
             );
 
-            if (ok) {
-                restoreSel.value = String(records.length - 1);
-                fillFormFromRecord(latest);
-                noteEl.textContent = `※${latest.employeeName} さんのデータ（取得日: ${latest.acquiredDate}）を入力欄へ復帰しました。`;
-            } else {
-                noteEl.textContent = `※復帰をキャンセルしました。必要であれば上の候補から選択できます。`;
+            if (!ok) {
+                noteEl.textContent = `※復帰をキャンセルしました。そのまま新規入力または修正できます。`;
+                return;
             }
+
+            restoreRecordsIntoRows(records);
+            noteEl.textContent = `※${empName} さんの${periodLabel}データ（${records.length}件）を各行へ復帰しました。`;
         }
 
-        function applySelectedRestoreRecord() {
-            const empId = String(document.getElementById('employeeSelect').value || "").trim();
-            const idxStr = document.getElementById('restoreRecordSelect').value;
-            if (!empId || idxStr === "") return;
+        function restoreRecordsIntoRows(records) {
+            const neededRows = Math.max(INITIAL_ROW_COUNT, records.length);
+            resetRowsToCount(neededRows);
+            const trList = document.querySelectorAll('#inputRowsBody tr');
 
-            const records = currentSubmissions[empId] || [];
-            const rec = records[Number(idxStr)];
-            if (rec) {
-                fillFormFromRecord(rec);
-                document.getElementById('restoreStatusNote').textContent =
-                    `※取得日: ${rec.acquiredDate} の内容を入力欄へ復帰しました。`;
-            }
+            records.forEach((rec, idx) => {
+                const tr = trList[idx];
+                if (!tr) return;
+
+                tr.dataset.requestId = rec.requestId || "";
+                tr.querySelector('.row-date').value = rec.acquiredDate || "";
+
+                const catSel = tr.querySelector('.row-category');
+                const hasCat = Array.from(catSel.options).some(o => o.value === rec.category);
+                if (rec.category && !hasCat) {
+                    const opt = document.createElement('option');
+                    opt.value = rec.category;
+                    opt.textContent = rec.category;
+                    catSel.appendChild(opt);
+                }
+                catSel.value = rec.category || "";
+
+                tr.querySelector('.row-hours').value = rec.hours !== "" ? rec.hours : "";
+                tr.querySelector('.row-days').value = rec.days !== "" ? rec.days : "";
+            });
         }
 
-        function fillFormFromRecord(rec) {
-            document.getElementById('requestIdInput').value = rec.requestId || "";
-            document.getElementById('acquiredDateInput').value = rec.acquiredDate || "";
+        function collectRowsData() {
+            const trList = document.querySelectorAll('#inputRowsBody tr');
+            const result = [];
 
-            const catSel = document.getElementById('categoryInput');
-            const hasCatOption = Array.from(catSel.options).some(o => o.value === rec.category);
-            if (rec.category && !hasCatOption) {
-                const extraOpt = document.createElement('option');
-                extraOpt.value = rec.category;
-                extraOpt.textContent = rec.category;
-                catSel.appendChild(extraOpt);
-            }
-            catSel.value = rec.category || "";
+            trList.forEach(tr => {
+                const reqId = String(tr.dataset.requestId || "").trim();
+                const acquiredDate = String(tr.querySelector('.row-date').value || "").trim();
+                const category = String(tr.querySelector('.row-category').value || "").trim();
+                const hours = String(tr.querySelector('.row-hours').value || "").trim();
+                const days = String(tr.querySelector('.row-days').value || "").trim();
 
-            document.getElementById('hoursInput').value = rec.hours !== "" ? rec.hours : "";
-            document.getElementById('daysInput').value = rec.days !== "" ? rec.days : "";
-        }
+                if (acquiredDate !== "" || category !== "" || hours !== "" || days !== "") {
+                    result.push({
+                        requestId: reqId,
+                        acquiredDate: acquiredDate,
+                        category: category,
+                        hours: hours,
+                        days: days
+                    });
+                }
+            });
 
-        function clearFormFields() {
-            document.getElementById('requestIdInput').value = "";
-            document.getElementById('acquiredDateInput').value = "";
-            document.getElementById('categoryInput').value = "";
-            document.getElementById('hoursInput').value = "";
-            document.getElementById('daysInput').value = "";
+            return result;
         }
 
         function submitApplication(event) {
             event.preventDefault();
 
             const empId = String(document.getElementById('employeeSelect').value || "").trim();
-            const requestId = String(document.getElementById('requestIdInput').value || "").trim();
-            const acquiredDate = String(document.getElementById('acquiredDateInput').value || "").trim();
-            const category = String(document.getElementById('categoryInput').value || "").trim();
-            const hours = document.getElementById('hoursInput').value;
-            const days = document.getElementById('daysInput').value;
-
             if (!empId) {
                 alert('担当者を選択してください。');
                 return;
             }
-            if (!acquiredDate) {
-                alert('取得日を入力してください。');
+
+            const rowsData = collectRowsData();
+            if (rowsData.length === 0) {
+                alert('保存するデータを1行以上入力してください。');
                 return;
+            }
+
+            for (let i = 0; i < rowsData.length; i++) {
+                if (!rowsData[i].acquiredDate) {
+                    alert(`${i + 1}行目の「取得日」を入力してください。`);
+                    return;
+                }
+            }
+
+            // 既存データ（同一申請IDまたは同一社員コード＋取得日）と重なる行があるかチェックして上書き確認
+            const existingForEmp = currentSubmissions[empId] || [];
+            const overwriteTargets = [];
+
+            rowsData.forEach((item, idx) => {
+                const matched = existingForEmp.find(ex =>
+                    (item.requestId && ex.requestId && item.requestId === ex.requestId) ||
+                    (ex.acquiredDate && ex.acquiredDate === item.acquiredDate)
+                );
+                if (matched) {
+                    overwriteTargets.push(`${idx + 1}行目（取得日: ${item.acquiredDate} / 区分: ${item.category || '-'}）`);
+                }
+            });
+
+            if (overwriteTargets.length > 0) {
+                const okOverwrite = confirm(
+                    `すでに「申請一時保存」に存在するデータがあります。\n以下の内容を上書きして登録しますか？\n\n・${overwriteTargets.join('\n・')}`
+                );
+                if (!okOverwrite) {
+                    return;
+                }
             }
 
             const empObj = employees.find(e => String(e.id).trim() === empId);
@@ -416,13 +556,9 @@
                 method: 'POST',
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                 body: JSON.stringify({
-                    requestId: requestId,
                     employeeId: empId,
                     employeeName: empName,
-                    acquiredDate: acquiredDate,
-                    category: category,
-                    hours: hours,
-                    days: days
+                    rows: rowsData
                 })
             })
             .then(res => res.json())
@@ -432,23 +568,14 @@
                     throw new Error(res.error || '保存に失敗しました');
                 }
 
-                if (res.submission) {
-                    if (!currentSubmissions[empId]) {
-                        currentSubmissions[empId] = [];
-                    }
-                    const existingIdx = currentSubmissions[empId].findIndex(
-                        r => r.requestId && r.requestId === res.submission.requestId
-                    );
-                    if (existingIdx >= 0) {
-                        currentSubmissions[empId][existingIdx] = res.submission;
-                    } else {
-                        currentSubmissions[empId].push(res.submission);
-                    }
+                if (Array.isArray(res.submissionsForEmployee)) {
+                    currentSubmissions[empId] = res.submissionsForEmployee;
+                    restoreRecordsIntoRows(res.submissionsForEmployee);
                 }
 
                 populateEmployeeSelect();
                 document.getElementById('employeeSelect').value = empId;
-                alert(`${periodLabel} のデータを「申請一時保存」へ保存しました。`);
+                alert(`${periodLabel} のデータ（${res.savedCount || rowsData.length}件）を「申請一時保存」へ保存しました。`);
             })
             .catch(err => {
                 hideLoading();
