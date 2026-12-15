@@ -66,10 +66,6 @@
             color: #4a5568;
             margin-top: 6px;
         }
-        .error-text {
-            color: #c53030;
-            font-weight: bold;
-        }
         .table-wrap {
             overflow-x: auto;
             margin-top: 10px;
@@ -174,7 +170,7 @@
         <!-- スプレッドシートの対象開始日を基準とした案内 -->
         <div class="info-banner" id="periodGuideBanner">
             <div id="periodGuideText">
-                スプレッドシートの対象開始日を基準に現在のリストを表示・復帰します。各自が自分の発生日を確認し、対象開始日〜1年以内の日付を入力してください（対象開始日以前・1年超過はエラーになります）。
+                スプレッドシートの対象開始日を基準に今期の対象期間のみを表示・復帰します。各自が自分の発生日を確認し、今期の対象期間（1年以内）の日付を入力してください（対象開始日以前・1年超過はエラーになります）。
             </div>
         </div>
 
@@ -185,7 +181,7 @@
                     <option value="">-- 担当者を選択してください --</option>
                 </select>
                 <div class="status-note" id="restoreStatusNote">
-                    ※担当者を選択すると、スプレッドシートの対象開始日を基準にした現在のリストから保存済みデータを復帰できます。
+                    ※担当者を選択すると、今期の対象期間データのみを入力欄へ復帰できます。
                 </div>
             </div>
 
@@ -219,7 +215,7 @@
 
     <script>
         // ★ご自身のGASウェブアプリURLに書き換えてください
-        const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwkp_24SY5zoliRV0Okr2AjVwoJWOCII0I0to83yGpVH7tl2WbH178JDCsjCmdRwAnDbg/exec";
+        const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxYy9fQLb8bd8BaaVCex6punVCFpD-zO2iGW4XSF3Tb6NYfJ1tyIOcsYRcDHiitSJ1TmQ/exec";
 
         const INITIAL_ROW_COUNT = 5;
 
@@ -388,55 +384,21 @@
             return new Date(y, m - 1, d);
         }
 
-        function getPeriodRangeForAcquiredDate(empInfo, acqDateObj) {
-            const grantMd = empInfo.grantMd || { month: 10, day: 1 };
-            const endMd = empInfo.endMd || { month: 9, day: 30 };
-
-            const candidates = [new Date(), acqDateObj];
-            for (let i = 0; i < candidates.length; i++) {
-                const ref = new Date(candidates[i].getFullYear(), candidates[i].getMonth(), candidates[i].getDate());
-                const y = ref.getFullYear();
-                const startThisYear = new Date(y, grantMd.month - 1, grantMd.day);
-                const startDate = ref.getTime() >= startThisYear.getTime()
-                    ? startThisYear
-                    : new Date(y - 1, grantMd.month - 1, grantMd.day);
-
-                let endYear = startDate.getFullYear();
-                if (endMd.month < grantMd.month || (endMd.month === grantMd.month && endMd.day < grantMd.day)) {
-                    endYear = startDate.getFullYear() + 1;
-                }
-                const endDate = new Date(endYear, endMd.month - 1, endMd.day);
-
-                if (acqDateObj.getTime() >= startDate.getTime() && acqDateObj.getTime() <= endDate.getTime()) {
-                    return { valid: true, startDate: startDate, endDate: endDate };
-                }
-            }
-
-            const defaultStart = parseYmdToDate(empInfo.targetStartDate);
-            const defaultEnd = parseYmdToDate(empInfo.targetEndDate);
-            return { valid: false, startDate: defaultStart, endDate: defaultEnd };
-        }
-
-        function formatDateSlash(d) {
-            if (!d) return "-";
-            const yyyy = d.getFullYear();
-            const mm = String(d.getMonth() + 1).padStart(2, "0");
-            const dd = String(d.getDate()).padStart(2, "0");
-            return `${yyyy}/${mm}/${dd}`;
-        }
-
+        // 今期の対象期間（empInfo.targetStartDate ～ empInfo.targetEndDate）内か判定
         function checkAcquiredDateError(empId, dateStr) {
             if (!dateStr) return "";
             const empInfo = employeeMap[empId];
             if (!empInfo) return "";
             const acqDate = parseYmdToDate(dateStr);
+            const startD = parseYmdToDate(empInfo.targetStartDate);
+            const endD = parseYmdToDate(empInfo.targetEndDate);
             if (!acqDate) return "取得日の形式が正しくありません。";
+            if (!startD || !endD) return "";
 
-            const res = getPeriodRangeForAcquiredDate(empInfo, acqDate);
-            if (!res.valid) {
-                const startLabel = formatDateSlash(res.startDate);
-                const endLabel = formatDateSlash(res.endDate);
-                return `取得日「${dateStr}」は対象開始日（${startLabel}）以前、または1年以内（～${endLabel}）を超過しているため選択できません。`;
+            if (acqDate.getTime() < startD.getTime() || acqDate.getTime() > endD.getTime()) {
+                const startSlash = empInfo.targetStartDate.replace(/-/g, "/");
+                const endSlash = empInfo.targetEndDate.replace(/-/g, "/");
+                return `取得日「${dateStr}」は今期の対象期間（${startSlash} ～ ${endSlash}）外です。対象開始日以前・1年超過の日付は登録できません。`;
             }
             return "";
         }
@@ -452,15 +414,31 @@
             }
         }
 
+        // 社員ごとの今期対象期間内のレコードのみ返す
+        function getCurrentTermRecordsForEmployee(empId) {
+            const empInfo = employeeMap[empId];
+            const rawList = currentSubmissions[empId] || [];
+            if (!empInfo) return rawList;
+
+            const startD = parseYmdToDate(empInfo.targetStartDate);
+            const endD = parseYmdToDate(empInfo.targetEndDate);
+            if (!startD || !endD) return rawList;
+
+            return rawList.filter(rec => {
+                const d = parseYmdToDate(rec.acquiredDate);
+                return d && d.getTime() >= startD.getTime() && d.getTime() <= endD.getTime();
+            });
+        }
+
         function updatePeriodGuideForEmployee(empInfo) {
             const guideEl = document.getElementById('periodGuideText');
             const noteEl = document.getElementById('restoreStatusNote');
 
             if (!empInfo) {
                 guideEl.textContent =
-                    "スプレッドシートの対象開始日を基準に現在のリストを表示・復帰します。各自が自分の発生日を確認し、対象開始日〜1年以内の日付を入力してください（対象開始日以前・1年超過はエラーになります）。";
+                    "スプレッドシートの対象開始日を基準に今期の対象期間のみを表示・復帰します。各自が自分の発生日を確認し、今期の対象期間（1年以内）の日付を入力してください（対象開始日以前・1年超過はエラーになります）。";
                 noteEl.textContent =
-                    "※担当者を選択すると、スプレッドシートの対象開始日を基準にした現在のリストから保存済みデータを復帰できます。";
+                    "※担当者を選択すると、今期の対象期間データのみを入力欄へ復帰できます。";
                 return;
             }
 
@@ -469,19 +447,19 @@
             const grantLabel = empInfo.grantDateLabel || startSlash;
 
             guideEl.innerHTML =
-                `<strong>${empInfo.name} さん</strong>（発生日：${grantLabel}）／<strong>対象期間：${startSlash} ～ ${endSlash}（1年以内）</strong><br>` +
-                `スプレッドシートの対象開始日を基準に現在のリストを表示・復帰しています。対象開始日以前や1年を超過する日付を選択した場合はエラーになります。`;
+                `<strong>${empInfo.name} さん</strong>（発生日：${grantLabel}）／<strong>今期の対象期間：${startSlash} ～ ${endSlash}</strong><br>` +
+                `今期の対象期間内のデータのみを表示・復帰・修正します（過去期データは取得・復帰対象外です）。`;
 
-            const records = currentSubmissions[empInfo.id] || [];
+            const records = getCurrentTermRecordsForEmployee(empInfo.id);
             if (records.length > 0) {
-                noteEl.textContent = `※対象開始日（${startSlash}）基準の現在のリストに ${records.length} 件の保存データがあります。`;
+                noteEl.textContent = `※今期の対象期間（${startSlash} ～ ${endSlash}）のデータが ${records.length} 件あります。`;
             } else {
-                noteEl.textContent = `※対象開始日（${startSlash}）基準の現在のリストに保存データはありません。`;
+                noteEl.textContent = `※今期の対象期間（${startSlash} ～ ${endSlash}）の保存データはありません。`;
             }
         }
 
         function loadInitialData() {
-            showLoading("社員一覧と現在のリストを読み込んでいます...");
+            showLoading("社員一覧と今期の対象期間データを読み込んでいます...");
             const cbName = 'onInitialLoaded_' + Math.round(Math.random() * 100000);
 
             window[cbName] = function(data) {
@@ -520,11 +498,11 @@
 
             employees.forEach(emp => {
                 const empId = String(emp.id).trim();
-                const list = currentSubmissions[empId] || [];
+                const list = getCurrentTermRecordsForEmployee(empId);
                 const opt = document.createElement('option');
                 opt.value = empId;
                 opt.textContent = list.length > 0
-                    ? `【保存あり ${list.length}件】${emp.name}（コード: ${empId}）`
+                    ? `【今期保存あり ${list.length}件】${emp.name}（コード: ${empId}）`
                     : `${emp.name}（コード: ${empId}）`;
                 sel.appendChild(opt);
             });
@@ -547,25 +525,29 @@
             const empInfo = employeeMap[empId] || null;
             updatePeriodGuideForEmployee(empInfo);
 
-            const records = currentSubmissions[empId] || [];
+            const records = getCurrentTermRecordsForEmployee(empId);
             if (records.length === 0) {
                 resetRowsToCount(INITIAL_ROW_COUNT);
                 return;
             }
 
             const empName = empInfo ? empInfo.name : (records[0].employeeName || empId);
+            const startSlash = empInfo && empInfo.targetStartDate ? empInfo.targetStartDate.replace(/-/g, "/") : "";
+            const endSlash = empInfo && empInfo.targetEndDate ? empInfo.targetEndDate.replace(/-/g, "/") : "";
+            const periodText = startSlash && endSlash ? `（${startSlash} ～ ${endSlash}）` : "";
+
             const ok = confirm(
-                `${empName} さんの対象開始日基準の保存データ（${records.length}件）が見つかりました。\n入力欄の各行へ値を復帰しますか？`
+                `${empName} さんの今期の対象期間${periodText}のデータ（${records.length}件）が見つかりました。\n今期の対象期間分のみ入力欄へ復帰しますか？`
             );
 
             if (!ok) {
                 resetRowsToCount(INITIAL_ROW_COUNT);
-                noteEl.textContent = `※復帰をキャンセルしました。対象開始日〜1年以内の日付を入力してください。`;
+                noteEl.textContent = `※復帰をキャンセルしました。今期の対象期間内の日付を入力してください。`;
                 return;
             }
 
             restoreRecordsIntoRows(records);
-            noteEl.textContent = `※${empName} さんの現在のリストデータ（${records.length}件）を各行へ復帰しました。`;
+            noteEl.textContent = `※${empName} さんの今期の対象期間データ（${records.length}件）を各行へ復帰しました。`;
         }
 
         function restoreRecordsIntoRows(records) {
@@ -648,7 +630,7 @@
                 }
             }
 
-            const existingForEmp = currentSubmissions[empId] || [];
+            const existingForEmp = getCurrentTermRecordsForEmployee(empId);
             const overwriteTargets = [];
 
             rowsData.forEach((item, idx) => {
@@ -663,7 +645,7 @@
 
             if (overwriteTargets.length > 0) {
                 const okOverwrite = confirm(
-                    `すでに「申請一時保存」に存在するデータがあります。\n以下の内容を上書きして登録しますか？\n\n・${overwriteTargets.join('\n・')}`
+                    `すでに「申請一時保存」に存在する今期データがあります。\n以下の内容を上書きして登録しますか？\n\n・${overwriteTargets.join('\n・')}`
                 );
                 if (!okOverwrite) {
                     return;
@@ -699,7 +681,7 @@
                 populateEmployeeSelect();
                 document.getElementById('employeeSelect').value = empId;
                 updatePeriodGuideForEmployee(employeeMap[empId] || null);
-                alert(`現在のリスト（${res.savedCount || rowsData.length}件）を「申請一時保存」へ保存しました。`);
+                alert(`今期の対象期間データ（${res.savedCount || rowsData.length}件）を「申請一時保存」へ保存しました。`);
             })
             .catch(err => {
                 hideLoading();
