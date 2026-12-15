@@ -14,6 +14,8 @@
       --primary-hover: #1e40af;
       --danger: #dc2626;
       --danger-bg: #fef2f2;
+      --warn-bg: #fffbeb;
+      --warn-text: #b45309;
       --ok-bg: #f0fdf4;
       --ok-text: #15803d;
       --border: #cbd5e1;
@@ -28,9 +30,9 @@
       line-height: 1.5;
     }
     .container {
-      max-width: 960px;
+      max-width: 1040px;
       margin: 24px auto;
-      padding: 0 16px 40px;
+      padding: 0 16px 48px;
     }
     header {
       margin-bottom: 18px;
@@ -58,10 +60,15 @@
       border-left: 4px solid var(--primary);
       padding-left: 10px;
     }
-    .grid {
+    .top-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: minmax(260px, 1fr) auto;
       gap: 14px;
+      align-items: end;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 640px) {
+      .top-grid { grid-template-columns: 1fr; }
     }
     .field {
       display: flex;
@@ -73,11 +80,11 @@
       font-weight: 600;
     }
     select, input[type="date"], button {
-      height: 40px;
-      padding: 0 12px;
+      height: 38px;
+      padding: 0 10px;
       border: 1px solid var(--border);
       border-radius: 8px;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       background: #fff;
       color: var(--text);
     }
@@ -85,7 +92,56 @@
       outline: 2px solid rgba(29, 78, 216, 0.25);
       border-color: var(--primary);
     }
-    .calc-box {
+    .work-info {
+      padding: 9px 14px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+    .rows-table-wrap {
+      overflow-x: auto;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+    }
+    .rows-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    .rows-table th, .rows-table td {
+      border-bottom: 1px solid #e2e8f0;
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    .rows-table th {
+      background: #f8fafc;
+      font-weight: 600;
+      font-size: 0.84rem;
+    }
+    .rows-table tr:last-child td {
+      border-bottom: none;
+    }
+    .num {
+      text-align: right !important;
+      font-variant-numeric: tabular-nums;
+    }
+    .btn-remove {
+      height: 32px;
+      padding: 0 8px;
+      font-size: 0.8rem;
+      background: #fff;
+      color: var(--danger);
+      border-color: #fecaca;
+      cursor: pointer;
+    }
+    .btn-remove:hover {
+      background: var(--danger-bg);
+    }
+    .summary-bar {
       margin-top: 14px;
       padding: 12px 14px;
       background: #f8fafc;
@@ -93,11 +149,33 @@
       border-radius: 8px;
       display: flex;
       flex-wrap: wrap;
-      gap: 18px;
-      font-size: 0.9rem;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.92rem;
     }
-    .calc-box strong {
+    .summary-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
+    .summary-stats strong {
       color: var(--primary);
+      font-size: 1rem;
+    }
+    .status-pill {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .pill-short {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+    }
+    .pill-ok {
+      background: var(--ok-bg);
+      color: var(--ok-text);
     }
     .msg {
       margin-top: 12px;
@@ -105,6 +183,7 @@
       border-radius: 8px;
       font-size: 0.9rem;
       display: none;
+      white-space: pre-line;
     }
     .msg.error {
       display: block;
@@ -154,18 +233,18 @@
     .table-wrap {
       overflow-x: auto;
     }
-    table {
+    .history-table {
       width: 100%;
       border-collapse: collapse;
       font-size: 0.88rem;
     }
-    th, td {
+    .history-table th, .history-table td {
       border-bottom: 1px solid #e2e8f0;
       padding: 9px 10px;
       text-align: left;
       white-space: nowrap;
     }
-    th {
+    .history-table th {
       background: #f8fafc;
       font-weight: 600;
     }
@@ -188,14 +267,14 @@
   <div class="container">
     <header>
       <h1>有給休暇 申請・閲覧</h1>
-      <p>会社休日は選択できません。申請内容はスプレッドシートに保存され、閲覧一覧で確認できます。</p>
+      <p>基本5行から入力できます。入力行の累計が5日に満たない場合は自動で1行ずつ追加されます。</p>
     </header>
 
     <!-- 申請フォーム -->
     <section class="card">
       <h2>有給申請フォーム</h2>
 
-      <div class="grid">
+      <div class="top-grid">
         <div class="field">
           <label for="employeeSelect">社員</label>
           <select id="employeeSelect">
@@ -203,33 +282,44 @@
           </select>
         </div>
 
-        <div class="field">
-          <label for="leaveDate">取得日</label>
-          <input type="date" id="leaveDate" />
-          <span id="holidayHint" class="small-note"></span>
-        </div>
-
-        <div class="field">
-          <label for="leaveType">区分</label>
-          <select id="leaveType">
-            <option value="1日">1日</option>
-            <option value="半日">半日</option>
-            <option value="2時間">2時間</option>
-            <option value="1時間">1時間</option>
-          </select>
+        <div class="work-info">
+          1日所定労働時間：<strong id="workHoursView">7.75</strong> 時間
         </div>
       </div>
 
-      <div class="calc-box">
-        <div>1日所定労働時間：<strong id="workHoursView">7.75</strong> 時間</div>
-        <div>換算時間数：<strong id="hoursCalcView">7.75</strong> 時間</div>
-        <div>換算日数：<strong id="daysCalcView">1.000</strong> 日</div>
+      <div class="rows-table-wrap">
+        <table class="rows-table">
+          <thead>
+            <tr>
+              <th style="width: 54px;">行</th>
+              <th>取得日</th>
+              <th>区分</th>
+              <th class="num">換算時間数</th>
+              <th class="num">換算日数</th>
+              <th style="width: 72px;">操作</th>
+            </tr>
+          </thead>
+          <tbody id="requestRowsBody"></tbody>
+        </table>
+      </div>
+
+      <div class="summary-bar">
+        <div class="summary-stats">
+          <div>入力行数：<strong id="filledCountView">0</strong> 行</div>
+          <div>累計時間数：<strong id="totalHoursView">0.00</strong> 時間</div>
+          <div>累計換算日数：<strong id="totalDaysView">0.000</strong> 日</div>
+        </div>
+        <div>
+          <span id="fiveDaysStatus" class="status-pill pill-short">5日未満（あと 5.000 日）</span>
+        </div>
       </div>
 
       <div id="formMsg" class="msg"></div>
 
       <div class="actions">
-        <button id="submitBtn" class="primary" type="button">申請を送信</button>
+        <button id="addRowBtn" class="secondary" type="button">＋ 1行追加</button>
+        <button id="submitBtn" class="primary" type="button">入力行を一括送信</button>
+        <span id="holidayHint" class="small-note">会社休日は選択不可</span>
         <span id="loadingStatus" class="small-note">マスタ読込中...</span>
       </div>
     </section>
@@ -246,7 +336,7 @@
       </div>
 
       <div class="table-wrap">
-        <table>
+        <table class="history-table">
           <thead>
             <tr>
               <th>申請日時</th>
@@ -254,8 +344,8 @@
               <th>氏名</th>
               <th>取得日</th>
               <th>区分</th>
-              <th>時間数</th>
-              <th>換算日数</th>
+              <th class="num">時間数</th>
+              <th class="num">換算日数</th>
               <th>取込状況</th>
             </tr>
           </thead>
@@ -269,19 +359,26 @@
 
   <script>
     // ★ ご自身のGAS WebアプリURLに書き換えてください
-    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwa8kf6qh2A2LNYd2Jt8MYnf487M9Zx2hsxDm5PomgkwM9vIU0qxGEizTGDPE0jd2jATg/exec';
+    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec';
+
+    const INITIAL_ROW_COUNT = 5;
+    const TARGET_DAYS = 5.0;
 
     let employees = [];
     let holidayMap = new Map(); // 'YYYY-MM-DD' -> HolidayName
+    let rowsData = []; // { id, leaveDate, leaveType }
+    let nextRowSeq = 1;
 
     const elEmpSelect = document.getElementById('employeeSelect');
     const elFilterEmp = document.getElementById('filterEmployee');
-    const elLeaveDate = document.getElementById('leaveDate');
-    const elLeaveType = document.getElementById('leaveType');
-    const elHolidayHint = document.getElementById('holidayHint');
     const elWorkHoursView = document.getElementById('workHoursView');
-    const elHoursCalcView = document.getElementById('hoursCalcView');
-    const elDaysCalcView = document.getElementById('daysCalcView');
+    const elRowsBody = document.getElementById('requestRowsBody');
+    const elFilledCountView = document.getElementById('filledCountView');
+    const elTotalHoursView = document.getElementById('totalHoursView');
+    const elTotalDaysView = document.getElementById('totalDaysView');
+    const elFiveDaysStatus = document.getElementById('fiveDaysStatus');
+    const elAddRowBtn = document.getElementById('addRowBtn');
+    const elHolidayHint = document.getElementById('holidayHint');
     const elFormMsg = document.getElementById('formMsg');
     const elSubmitBtn = document.getElementById('submitBtn');
     const elLoadingStatus = document.getElementById('loadingStatus');
@@ -289,23 +386,43 @@
     const elHistoryBody = document.getElementById('historyBody');
 
     document.addEventListener('DOMContentLoaded', async () => {
+      resetRowsToFive();
       bindEvents();
       await initPage();
     });
 
+    function createEmptyRow() {
+      return {
+        id: nextRowSeq++,
+        leaveDate: '',
+        leaveType: '1日'
+      };
+    }
+
+    function resetRowsToFive() {
+      rowsData = [];
+      nextRowSeq = 1;
+      for (let i = 0; i < INITIAL_ROW_COUNT; i++) {
+        rowsData.push(createEmptyRow());
+      }
+      renderRows();
+      recalcAll({ autoAdd: false });
+    }
+
     function bindEvents() {
       elEmpSelect.addEventListener('change', () => {
-        updateCalcPreview();
-        // 申請者選択に連動して閲覧フィルタも合わせる（必要なければ外せます）
+        recalcAll({ autoAdd: false });
         if (elEmpSelect.value) {
           elFilterEmp.value = elEmpSelect.value;
           loadHistory(elFilterEmp.value);
         }
       });
 
-      elLeaveType.addEventListener('change', updateCalcPreview);
-
-      elLeaveDate.addEventListener('change', validateHolidayDate);
+      elAddRowBtn.addEventListener('click', () => {
+        rowsData.push(createEmptyRow());
+        renderRows();
+        recalcAll({ autoAdd: false });
+      });
 
       elFilterEmp.addEventListener('change', () => {
         loadHistory(elFilterEmp.value);
@@ -315,7 +432,151 @@
         loadHistory(elFilterEmp.value);
       });
 
-      elSubmitBtn.addEventListener('click', submitRequest);
+      elSubmitBtn.addEventListener('click', submitRequests);
+    }
+
+    function renderRows() {
+      elRowsBody.innerHTML = '';
+
+      rowsData.forEach((row, idx) => {
+        const tr = document.createElement('tr');
+        tr.dataset.rowId = String(row.id);
+
+        // 行番号
+        const tdNo = document.createElement('td');
+        tdNo.textContent = String(idx + 1);
+        tr.appendChild(tdNo);
+
+        // 取得日
+        const tdDate = document.createElement('td');
+        const inputDate = document.createElement('input');
+        inputDate.type = 'date';
+        inputDate.value = row.leaveDate;
+        inputDate.addEventListener('change', () => {
+          const val = inputDate.value;
+          if (val && holidayMap.has(val)) {
+            const hName = holidayMap.get(val);
+            row.leaveDate = '';
+            inputDate.value = '';
+            setMessage('error', `${idx + 1}行目の ${val} は会社休日（${hName}）のため選択できません。`);
+          } else {
+            row.leaveDate = val;
+            setMessage('', '');
+          }
+          recalcAll({ autoAdd: true });
+        });
+        tdDate.appendChild(inputDate);
+        tr.appendChild(tdDate);
+
+        // 区分
+        const tdType = document.createElement('td');
+        const selType = document.createElement('select');
+        ['1日', '半日', '2時間', '1時間'].forEach(t => {
+          const opt = document.createElement('option');
+          opt.value = t;
+          opt.textContent = t;
+          if (row.leaveType === t) opt.selected = true;
+          selType.appendChild(opt);
+        });
+        selType.addEventListener('change', () => {
+          row.leaveType = selType.value;
+          recalcAll({ autoAdd: true });
+        });
+        tdType.appendChild(selType);
+        tr.appendChild(tdType);
+
+        // 換算時間数
+        const tdHours = document.createElement('td');
+        tdHours.className = 'num row-hours';
+        tdHours.textContent = '0.00';
+        tr.appendChild(tdHours);
+
+        // 換算日数
+        const tdDays = document.createElement('td');
+        tdDays.className = 'num row-days';
+        tdDays.textContent = '0.000';
+        tr.appendChild(tdDays);
+
+        // 削除ボタン
+        const tdAct = document.createElement('td');
+        const btnDel = document.createElement('button');
+        btnDel.type = 'button';
+        btnDel.className = 'btn-remove';
+        btnDel.textContent = '削除';
+        btnDel.disabled = rowsData.length <= 1;
+        btnDel.addEventListener('click', () => {
+          if (rowsData.length <= 1) return;
+          rowsData = rowsData.filter(r => r.id !== row.id);
+          renderRows();
+          recalcAll({ autoAdd: false });
+        });
+        tdAct.appendChild(btnDel);
+        tr.appendChild(tdAct);
+
+        elRowsBody.appendChild(tr);
+      });
+    }
+
+    function recalcAll({ autoAdd }) {
+      const emp = getSelectedEmployee();
+      const wh = emp ? emp.workHoursPerDay : 7.75;
+      elWorkHoursView.textContent = round2(wh).toFixed(2);
+
+      let filledCount = 0;
+      let totalHours = 0;
+      let totalDays = 0;
+      let hasBlankRow = false;
+
+      const trList = Array.from(elRowsBody.querySelectorAll('tr'));
+
+      rowsData.forEach((row, i) => {
+        const hasDate = Boolean(row.leaveDate);
+        if (!hasDate) {
+          hasBlankRow = true;
+        }
+
+        const calc = hasDate
+          ? calcLeaveValues(row.leaveType, wh)
+          : { hoursValue: 0, daysValue: 0 };
+
+        if (hasDate) {
+          filledCount += 1;
+          totalHours += calc.hoursValue;
+          totalDays += calc.daysValue;
+        }
+
+        const tr = trList[i];
+        if (tr) {
+          const hCell = tr.querySelector('.row-hours');
+          const dCell = tr.querySelector('.row-days');
+          if (hCell) hCell.textContent = hasDate ? calc.hoursValue.toFixed(2) : '0.00';
+          if (dCell) dCell.textContent = hasDate ? calc.daysValue.toFixed(3) : '0.000';
+        }
+      });
+
+      const roundedTotalHours = round2(totalHours);
+      const roundedTotalDays = round3(totalDays);
+
+      // 入力行があり、累計が5日に満たず、空き行がない場合は1行追加
+      if (autoAdd && filledCount > 0 && roundedTotalDays < TARGET_DAYS - 1e-9 && !hasBlankRow) {
+        rowsData.push(createEmptyRow());
+        renderRows();
+        recalcAll({ autoAdd: false });
+        return;
+      }
+
+      elFilledCountView.textContent = String(filledCount);
+      elTotalHoursView.textContent = roundedTotalHours.toFixed(2);
+      elTotalDaysView.textContent = roundedTotalDays.toFixed(3);
+
+      const diff = round3(TARGET_DAYS - roundedTotalDays);
+      if (roundedTotalDays >= TARGET_DAYS - 1e-9) {
+        elFiveDaysStatus.className = 'status-pill pill-ok';
+        elFiveDaysStatus.textContent = '5日達成（5.000日以上）';
+      } else {
+        elFiveDaysStatus.className = 'status-pill pill-short';
+        elFiveDaysStatus.textContent = `5日未満（あと ${Math.max(0, diff).toFixed(3)} 日）`;
+      }
     }
 
     async function initPage() {
@@ -335,7 +596,7 @@
         });
 
         renderEmployeeOptions();
-        updateCalcPreview();
+        recalcAll({ autoAdd: false });
         updateHolidayHint();
 
         elSubmitBtn.disabled = false;
@@ -396,16 +657,6 @@
       };
     }
 
-    function updateCalcPreview() {
-      const emp = getSelectedEmployee();
-      const wh = emp ? emp.workHoursPerDay : 7.75;
-      const calc = calcLeaveValues(elLeaveType.value, wh);
-
-      elWorkHoursView.textContent = calc.workHoursPerDay.toFixed(2);
-      elHoursCalcView.textContent = calc.hoursValue.toFixed(2);
-      elDaysCalcView.textContent = calc.daysValue.toFixed(3);
-    }
-
     function updateHolidayHint() {
       const sample = Array.from(holidayMap.entries()).slice(0, 3)
         .map(([d, n]) => `${d}（${n}）`).join('、');
@@ -414,67 +665,63 @@
         : '会社休日は選択不可';
     }
 
-    function validateHolidayDate() {
-      const d = elLeaveDate.value;
-      if (!d) return true;
-
-      if (holidayMap.has(d)) {
-        const hName = holidayMap.get(d);
-        elLeaveDate.value = '';
-        setMessage('error', `${d} は会社休日（${hName}）のため選択できません。`);
-        return false;
-      }
-      setMessage('', '');
-      return true;
-    }
-
-    async function submitRequest() {
+    async function submitRequests() {
       setMessage('', '');
       const emp = getSelectedEmployee();
-      const leaveDate = elLeaveDate.value;
-      const leaveType = elLeaveType.value;
-
       if (!emp) {
         setMessage('error', '社員を選択してください。');
         return;
       }
-      if (!leaveDate) {
-        setMessage('error', '取得日を選択してください。');
-        return;
-      }
-      if (!validateHolidayDate()) {
+
+      const targetRows = rowsData.filter(r => Boolean(r.leaveDate));
+      if (targetRows.length === 0) {
+        setMessage('error', '取得日が入力された行がありません。1行以上入力してください。');
         return;
       }
 
-      const calc = calcLeaveValues(leaveType, emp.workHoursPerDay);
+      const items = [];
+      for (let i = 0; i < targetRows.length; i++) {
+        const r = targetRows[i];
+        if (holidayMap.has(r.leaveDate)) {
+          const hName = holidayMap.get(r.leaveDate);
+          setMessage('error', `${r.leaveDate} は会社休日（${hName}）のため送信できません。`);
+          return;
+        }
+        const calc = calcLeaveValues(r.leaveType, emp.workHoursPerDay);
+        items.push({
+          leaveDate: r.leaveDate,
+          leaveType: r.leaveType,
+          hoursValue: calc.hoursValue,
+          daysValue: calc.daysValue
+        });
+      }
 
       elSubmitBtn.disabled = true;
-      elLoadingStatus.textContent = '送信中...';
+      elLoadingStatus.textContent = `${items.length}件を送信中...`;
 
       try {
-        // GAS doPost のCORS制限を避けるため text/plain で送信
         const res = await fetch(GAS_WEB_APP_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
-            action: 'create',
+            action: 'createBatch',
             employeeCode: emp.code,
-            leaveDate: leaveDate,
-            leaveType: leaveType,
-            hoursValue: calc.hoursValue,
-            daysValue: calc.daysValue
+            items: items
           })
         });
 
         const data = await res.json();
         if (!data.ok) throw new Error(data.message || '送信に失敗しました');
 
+        const createdList = data.items || [];
+        const sumDays = round3(createdList.reduce((acc, x) => acc + Number(x.daysValue || 0), 0));
+
         setMessage(
           'success',
-          `申請を登録しました（${data.data.requestId}：${data.data.employeeName} / ${data.data.leaveDate} / ${data.data.leaveType} / ${data.data.daysValue}日）`
+          `${createdList.length}件の申請を登録しました（${emp.name} / 合計 ${sumDays.toFixed(3)} 日）`
         );
 
-        elLeaveDate.value = '';
+        resetRowsToFive();
         await loadHistory(elFilterEmp.value);
       } catch (err) {
         setMessage('error', `送信エラー: ${err.message}`);
@@ -519,8 +766,8 @@
             <td>${escapeHtml(r.employeeName)}</td>
             <td>${escapeHtml(r.leaveDate)}</td>
             <td>${escapeHtml(r.leaveType)}</td>
-            <td>${Number(r.hoursValue).toFixed(2)}</td>
-            <td>${Number(r.daysValue).toFixed(3)}</td>
+            <td class="num">${Number(r.hoursValue).toFixed(2)}</td>
+            <td class="num">${Number(r.daysValue).toFixed(3)}</td>
             <td>${badge}</td>
           </tr>
         `;
