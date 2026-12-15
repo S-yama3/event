@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ストレスチェック回答入力システム</title>
+    <title>ストレスチェック回答入力・結果閲覧システム</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <style>
         :root {
             --primary-color: #2b6cb0;
@@ -49,17 +50,23 @@
             font-weight: bold;
             margin-bottom: 8px;
         }
-        select {
+        select, input[type="password"] {
             width: 100%;
             padding: 10px;
             font-size: 16px;
             border: 1px solid var(--border-color);
             border-radius: 6px;
             background-color: #fff;
+            box-sizing: border-box;
         }
         select option:disabled {
             color: #a0aec0;
             background-color: #edf2f7;
+        }
+        .hint-text {
+            font-size: 13px;
+            color: #718096;
+            margin-top: 6px;
         }
         button {
             background-color: var(--primary-color);
@@ -81,6 +88,14 @@
         button.secondary:hover {
             background-color: #4a5568;
         }
+        button.outline-btn {
+            background-color: #ffffff;
+            color: var(--primary-color);
+            border: 2px solid var(--primary-color);
+        }
+        button.outline-btn:hover {
+            background-color: #ebf8ff;
+        }
         button.draft-btn {
             background-color: #dd6b20;
             width: 100%;
@@ -92,7 +107,9 @@
         .button-group {
             display: flex;
             justify-content: space-between;
+            gap: 12px;
             margin-top: 30px;
+            flex-wrap: wrap;
         }
         .question-card {
             background: #fff;
@@ -142,8 +159,6 @@
             font-weight: bold;
             color: var(--primary-color);
         }
-
-        /* プログレスバー */
         .progress-container {
             margin-bottom: 25px;
         }
@@ -168,7 +183,6 @@
             width: 0%;
             transition: width 0.3s ease;
         }
-
         #loading {
             display: none;
             position: fixed;
@@ -193,6 +207,33 @@
             border-bottom: 1px dashed var(--border-color);
             padding-bottom: 8px;
         }
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .summary-card {
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 14px;
+        }
+        .summary-label {
+            font-size: 13px;
+            color: #718096;
+        }
+        .summary-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-top: 4px;
+        }
+        @media print {
+            body { background: #fff; padding: 0; }
+            .container { box-shadow: none; max-width: 100%; }
+            .no-print { display: none !important; }
+        }
     </style>
 </head>
 <body>
@@ -200,10 +241,10 @@
     <div id="loading">通信中です...</div>
 
     <div class="container">
-        <!-- STEP 1: 初期選択画面 -->
+        <!-- STEP 1: 担当者選択画面 -->
         <div id="step1" class="step-section active">
             <h2>ストレスチェック回答</h2>
-            <p>回答者を選択して「回答へ進む」を押してください。</p>
+            <p>回答者を選択して「次へ」を押してください。</p>
 
             <div class="form-group">
                 <label for="groupSelect">グループ（職場名）</label>
@@ -219,8 +260,32 @@
                 </select>
             </div>
 
-            <div style="text-align: right; margin-top: 30px;">
-                <button type="button" onclick="goToStep2()">回答へ進む ➔</button>
+            <div class="button-group">
+                <button type="button" class="outline-btn" onclick="goToStep6()">📄 回答済み結果を見る</button>
+                <button type="button" onclick="proceedFromStep1()">次へ ➔</button>
+            </div>
+        </div>
+
+        <!-- STEP 1B: パスワード設定画面（パスワード未登録の場合のみ遷移） -->
+        <div id="step1b" class="step-section">
+            <h2>結果閲覧用パスワードの設定</h2>
+            <div class="employee-info-box" id="pwSetupEmployeeDisplay"></div>
+            <p>結果を確認する際に使用するパスワードを設定してください。</p>
+
+            <div class="form-group">
+                <label for="setPassword">結果閲覧用パスワード（4文字以上）</label>
+                <input type="password" id="setPassword" placeholder="4文字以上のパスワードを入力">
+                <div class="hint-text">※中断（一時保存）した場合もこのパスワードが保存され、再開時の再設定は不要になります。</div>
+            </div>
+
+            <div class="form-group">
+                <label for="setPasswordConfirm">結果閲覧用パスワード（確認用）</label>
+                <input type="password" id="setPasswordConfirm" placeholder="もう一度同じパスワードを入力">
+            </div>
+
+            <div class="button-group">
+                <button type="button" class="secondary" onclick="goToStep1()">⬅ 担当者選択に戻る</button>
+                <button type="button" onclick="registerPasswordAndStart()">パスワードを登録して回答へ進む ➔</button>
             </div>
         </div>
 
@@ -229,7 +294,6 @@
             <h2>ストレスチェック回答</h2>
             <div class="employee-info-box" id="selectedEmployeeDisplay"></div>
 
-            <!-- プログレスバー -->
             <div class="progress-container">
                 <div class="progress-header">
                     <span id="progressText">質問 1 / -- 問</span>
@@ -247,14 +311,13 @@
                 <button type="button" id="nextQBtn" onclick="nextQuestion()">次へ ➔</button>
             </div>
 
-            <!-- 一時保存ボタン -->
             <button type="button" class="draft-btn" onclick="saveDraftToServer()">💾 回答を一時保存して中断する</button>
         </div>
 
         <!-- STEP 3: 確認画面 -->
         <div id="step3" class="step-section">
             <h2>入力内容の確認</h2>
-            <p>以下の内容で送信します。よろしければ「送信する」ボタンを押してください。</p>
+            <p>以下の内容で送信します。よろしければ「回答を終了する」ボタンを押してください。</p>
 
             <div id="confirmContent" style="background: #f8fafc; padding: 20px; border-radius: 6px; border: 1px solid var(--border-color); margin-bottom: 20px;"></div>
 
@@ -267,35 +330,74 @@
         <!-- STEP 4: 完了画面（本送信） -->
         <div id="step4" class="step-section">
             <h2>送信完了</h2>
-            <p style="font-size: 18px; text-align: center; margin: 40px 0;">ストレスチェック回答が正常に保存されました。</p>
-            <div style="text-align: center;">
+            <p style="font-size: 18px; text-align: center; margin: 30px 0;">
+                ストレスチェック回答が正常に保存されました。<br>
+                設定したパスワードは結果閲覧時に必要となりますので控えておいてください。
+            </p>
+            <div class="button-group" style="justify-content: center;">
+                <button type="button" class="outline-btn" onclick="goToStep6()">📄 結果を確認する</button>
                 <button type="button" onclick="returnToStart()">最初に戻る</button>
             </div>
         </div>
 
-        <!-- STEP 5: 一時保存完了画面 -->
+        <!-- STEP 5: 一時保存完了画面（中断モード） -->
         <div id="step5" class="step-section">
-            <h2>一時保存完了</h2>
+            <h2>一時保存完了（中断モード）</h2>
             <p style="font-size: 16px; text-align: center; margin: 30px 0;">
                 途中までの回答を一時保存しました。<br>
-                再開する際は、再度このページを開いて同じ担当者を選択してください。
+                再開する際は、再度このページを開いて同じ担当者を選択してください（パスワードの再設定は不要です）。
             </p>
             <div style="text-align: center;">
                 <button type="button" onclick="returnToStart()">最初に戻る</button>
             </div>
         </div>
+
+        <!-- STEP 6: 結果閲覧（認証・再設定・表示）画面 -->
+        <div id="step6" class="step-section">
+            <h2 class="no-print">ストレスチェック結果閲覧</h2>
+
+            <div id="resultAuthBox" class="no-print">
+                <p>回答時に設定した担当者（ID）とパスワードを入力してください。</p>
+                <div class="hint-text" style="margin-bottom: 16px;">
+                    ※パスワードを忘れた場合、管理者がメンテナンスページからパスワードを削除したあとに新しいパスワード（4文字以上）を入力すると再設定して閲覧できます。
+                </div>
+
+                <div class="form-group">
+                    <label for="resultEmpSelect">担当者（回答済み対象）</label>
+                    <select id="resultEmpSelect">
+                        <option value="">-- 回答済みの担当者を選択してください --</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="resultPassword">設定したパスワード（または削除後の新パスワード）</label>
+                    <input type="password" id="resultPassword" placeholder="設定したパスワード">
+                </div>
+
+                <div class="button-group">
+                    <button type="button" class="secondary" onclick="returnToStart()">⬅ 最初に戻る</button>
+                    <button type="button" onclick="fetchMyResult(false)">結果を表示する</button>
+                </div>
+            </div>
+
+            <div id="resultViewArea" style="display: none; margin-top: 20px;"></div>
+        </div>
     </div>
 
     <script>
-        const GAS_API_URL = "https://script.google.com/macros/s/AKfycbz4CzkStdkuIoSONi3TsZ_ZZhnOSskQWbVaMcAg8cWJxTB4GV1Uuh6wjGbtB98jp9KFjQ/exec";
+        const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwV0N0Zk3-S_PjtfpBVGZy-HAv-oI3sbfxz0rCgUOqt2tMO97kxclNu6kByTE7NRgiT1w/exec";
 
         let allEmployees = [];
         let allQuestions = [];
         let allDrafts = {};
         let completedIds = new Set();
+        let registeredPasswordIds = new Set();
         let selectedEmployee = null;
+        let registeredPassword = "";
+        let currentPasswordHash = "";
         let answersState = {};
         let currentQuestionIndex = 0;
+        let stressChartInstance = null;
 
         window.onload = function() {
             showLoading("データを読み込んでいます...");
@@ -312,8 +414,16 @@
                 allQuestions = data.questions || [];
                 allDrafts = data.drafts || {};
                 completedIds = new Set((data.completedIds || []).map(id => String(id).trim()));
+                registeredPasswordIds = new Set((data.registeredPasswordIds || []).map(id => String(id).trim()));
+
+                Object.keys(allDrafts).forEach(dId => {
+                    if (allDrafts[dId] && allDrafts[dId].passwordHash) {
+                        registeredPasswordIds.add(String(dId).trim());
+                    }
+                });
 
                 initGroupSelect();
+                initResultEmployeeSelect();
 
                 delete window[callbackName];
                 scriptTag.remove();
@@ -352,6 +462,32 @@
             updateEmployeeSelect();
         }
 
+        // 結果閲覧用プルダウン：回答済み（completedIds）の社員のみ表示
+        function initResultEmployeeSelect() {
+            const sel = document.getElementById('resultEmpSelect');
+            sel.innerHTML = '<option value="">-- 回答済みの担当者を選択してください --</option>';
+
+            const completedEmployees = allEmployees.filter(emp =>
+                completedIds.has(String(emp.id1).trim())
+            );
+
+            if (completedEmployees.length === 0) {
+                const opt = document.createElement('option');
+                opt.value = "";
+                opt.disabled = true;
+                opt.textContent = "（回答済みの担当者がまだいません）";
+                sel.appendChild(opt);
+                return;
+            }
+
+            completedEmployees.forEach(emp => {
+                const opt = document.createElement('option');
+                opt.value = emp.id1;
+                opt.textContent = `${emp.name} （ID: ${emp.id1} / 職場: ${emp.deptName || '-'}）`;
+                sel.appendChild(opt);
+            });
+        }
+
         function onGroupChange() {
             updateEmployeeSelect();
         }
@@ -388,7 +524,8 @@
             });
         }
 
-        function goToStep2() {
+        // STEP 1 「次へ」押下時：パスワード登録済みならSTEP 1Bをスキップして直接STEP 2へ遷移
+        function proceedFromStep1() {
             const empId = document.getElementById('employeeSelect').value;
             if (!empId) {
                 alert('担当者を選択してください。');
@@ -396,7 +533,7 @@
             }
             const empIdStr = String(empId).trim();
             if (completedIds.has(empIdStr)) {
-                alert('この担当者はすでに回答済みです。');
+                alert('この担当者はすでに回答済みです。「回答済み結果を見る」から結果を確認してください。');
                 return;
             }
 
@@ -406,6 +543,72 @@
                 return;
             }
 
+            const draft = allDrafts[empIdStr];
+            const hasSavedPw = registeredPasswordIds.has(empIdStr) || Boolean(draft && draft.passwordHash);
+
+            if (hasSavedPw) {
+                registeredPassword = "";
+                currentPasswordHash = (draft && draft.passwordHash) ? draft.passwordHash : "";
+                enterQuestionStep(empIdStr);
+            } else {
+                document.getElementById('setPassword').value = "";
+                document.getElementById('setPasswordConfirm').value = "";
+                document.getElementById('pwSetupEmployeeDisplay').innerHTML = `
+                    <strong>${selectedEmployee.name}</strong> （ID: ${selectedEmployee.id1} / 職場: ${selectedEmployee.deptName}）
+                `;
+                switchStep('step1b');
+                window.scrollTo(0, 0);
+            }
+        }
+
+        // STEP 1B パスワード登録後にSTEP 2へ遷移
+        function registerPasswordAndStart() {
+            if (!selectedEmployee) {
+                goToStep1();
+                return;
+            }
+            const empIdStr = String(selectedEmployee.id1).trim();
+            const pw = document.getElementById('setPassword').value;
+            const pwConfirm = document.getElementById('setPasswordConfirm').value;
+
+            if (!pw || pw.length < 4) {
+                alert('結果閲覧用パスワードを4文字以上で入力してください。');
+                return;
+            }
+            if (pw !== pwConfirm) {
+                alert('確認用パスワードが一致しません。');
+                return;
+            }
+
+            showLoading("閲覧用パスワードを登録しています...");
+
+            fetch(GAS_API_URL, {
+                method: 'POST',
+                body: JSON.stringify({
+                    action: "registerStartPassword",
+                    employeeId: selectedEmployee.id1,
+                    password: pw
+                })
+            })
+            .then(response => response.json())
+            .then(res => {
+                hideLoading();
+                if (!res.success) {
+                    throw new Error(res.error || 'パスワード登録に失敗しました');
+                }
+                registeredPassword = pw;
+                currentPasswordHash = res.passwordHash || "";
+                registeredPasswordIds.add(empIdStr);
+                enterQuestionStep(empIdStr);
+            })
+            .catch(error => {
+                hideLoading();
+                alert('パスワード登録に失敗しました: ' + error.message);
+            });
+        }
+
+        // STEP 2（質問回答画面）へ遷移
+        function enterQuestionStep(empIdStr) {
             document.getElementById('selectedEmployeeDisplay').innerHTML = `
                 <strong>${selectedEmployee.name}</strong> （職場: ${selectedEmployee.deptName}）
             `;
@@ -513,6 +716,7 @@
             window.scrollTo(0, 0);
         }
 
+        // 中断モード：回答とパスワードハッシュを DRAFT シートへ保存
         function saveDraftToServer() {
             if (!selectedEmployee) return;
             if (Object.keys(answersState).length === 0) {
@@ -528,7 +732,9 @@
                 employeeId: selectedEmployee.id1,
                 employeeName: selectedEmployee.name,
                 answers: answersState,
-                currentQuestionIndex: currentQuestionIndex
+                currentQuestionIndex: currentQuestionIndex,
+                password: registeredPassword,
+                passwordHash: currentPasswordHash
             };
 
             fetch(GAS_API_URL, {
@@ -539,10 +745,15 @@
             .then(res => {
                 hideLoading();
                 if (res.success) {
+                    if (res.passwordHash) {
+                        currentPasswordHash = res.passwordHash;
+                    }
+                    registeredPasswordIds.add(empIdStr);
                     allDrafts[empIdStr] = {
                         answers: Object.assign({}, answersState),
                         currentQuestionIndex: currentQuestionIndex,
-                        updatedAt: new Date().toISOString()
+                        updatedAt: new Date().toISOString(),
+                        passwordHash: currentPasswordHash
                     };
                     switchStep('step5');
                     window.scrollTo(0, 0);
@@ -603,7 +814,9 @@
 
             const payload = {
                 employee: employeeArray,
-                answers: answersState
+                answers: answersState,
+                password: registeredPassword,
+                passwordHash: currentPasswordHash
             };
 
             fetch(GAS_API_URL, {
@@ -616,7 +829,10 @@
                 if (res.success) {
                     const empIdStr = String(selectedEmployee.id1).trim();
                     completedIds.add(empIdStr);
+                    registeredPasswordIds.add(empIdStr);
                     delete allDrafts[empIdStr];
+                    initResultEmployeeSelect();
+                    document.getElementById('resultEmpSelect').value = selectedEmployee.id1;
                     switchStep('step4');
                     window.scrollTo(0, 0);
                 } else {
@@ -629,11 +845,385 @@
             });
         }
 
+        function goToStep6() {
+            initResultEmployeeSelect();
+            document.getElementById('resultPassword').value = "";
+            document.getElementById('resultViewArea').style.display = 'none';
+            document.getElementById('resultViewArea').innerHTML = "";
+            switchStep('step6');
+            window.scrollTo(0, 0);
+        }
+
+        function fetchMyResult(isResetMode = false) {
+            const empId = document.getElementById('resultEmpSelect').value;
+            const pw = document.getElementById('resultPassword').value;
+
+            if (!empId) {
+                alert('回答済みの担当者を選択してください。');
+                return;
+            }
+            if (!pw) {
+                alert('パスワードを入力してください。');
+                return;
+            }
+
+            showLoading("結果を照会しています...");
+
+            fetch(GAS_API_URL, {
+                method: 'POST',
+                body: JSON.stringify({
+                    action: "getResult",
+                    employeeId: empId,
+                    password: pw,
+                    isResetMode: isResetMode
+                })
+            })
+            .then(response => response.json())
+            .then(res => {
+                hideLoading();
+                if (!res.success) {
+                    if (res.needNewPassword) {
+                        if (pw.length < 4) {
+                            alert('新しいパスワードは4文字以上で入力してください。');
+                            return;
+                        }
+                        const ok = confirm('この担当者のパスワードは削除済みです。\n今入力したパスワードを新しい閲覧用パスワードとして登録し、結果を表示しますか？');
+                        if (ok) {
+                            fetchMyResult(true);
+                        }
+                        return;
+                    }
+                    throw new Error(res.error || '認証に失敗しました');
+                }
+                registeredPasswordIds.add(String(empId).trim());
+                renderResultView(res.result);
+            })
+            .catch(error => {
+                hideLoading();
+                alert('結果の取得に失敗しました: ' + error.message);
+            });
+        }
+
+        function getGeneralAdviceComment(qList) {
+            let validCount = 0;
+            let totalScore = 0;
+
+            qList.forEach(item => {
+                const val = Number(item.answer);
+                if (!isNaN(val) && val >= 1 && val <= 4) {
+                    validCount++;
+                    totalScore += val;
+                }
+            });
+
+            if (validCount === 0) {
+                return {
+                    levelText: "回答データ確認中",
+                    badgeColor: "#718096",
+                    bgColor: "#f8fafc",
+                    borderColor: "#cbd5e0",
+                    comment: "回答データがまだ集計できていません。必要に応じて実施者または担当者へお問い合わせください。"
+                };
+            }
+
+            const avg = totalScore / validCount;
+
+            if (avg < 2.2) {
+                return {
+                    levelText: "目安：比較的落ち着いている状態",
+                    badgeColor: "#2f855a",
+                    bgColor: "#f0fff4",
+                    borderColor: "#9ae6b4",
+                    comment:
+                        "現在の回答傾向からは、極端に強い負担は目立たない水準です。普段のリフレッシュ方法や睡眠リズムを無理のない範囲で続けつつ、季節の変わり目や繁忙期には意識して休息をとるようにしてください。"
+                };
+            } else if (avg < 2.9) {
+                return {
+                    levelText: "目安：やや疲れや負担が見られる状態",
+                    badgeColor: "#b7791f",
+                    bgColor: "#fffff0",
+                    borderColor: "#f6e05e",
+                    comment:
+                        "仕事上の負担や心身の疲れがやや出始めている可能性があります。作業を区切って小休止をとる、抱えている業務を整理する、信頼できる同僚や上司に相談するなど、早めに負荷を逃がす工夫をしてみてください。睡眠不足や気分の重さが続く場合は、実施者（産業医・保健師等）への相談もご検討ください。"
+                };
+            } else {
+                return {
+                    levelText: "目安：心身の負担が高まっている可能性がある状態",
+                    badgeColor: "#c53030",
+                    bgColor: "#fff5f5",
+                    borderColor: "#feb2b2",
+                    comment:
+                        "心身にかなり負担がかかっている可能性があります。ひとりで我慢し続けず、まずは休息や気分転換の時間を確保してください。つらい状態や体調不良が続くときは、社内の実施者（産業医・保健師等）や相談窓口へお早めにご相談ください。"
+                };
+            }
+        }
+
+        function getWorkPrivateAdviceComment(qList) {
+            let workSum = 0;
+            let workCount = 0;
+
+            let privateSum = 0;
+            let privateCount = 0;
+
+            qList.forEach(item => {
+                const qNo = Number(item.no);
+                const val = Number(item.answer);
+                if (isNaN(qNo) || isNaN(val) || val < 1 || val > 4) return;
+
+                if ((qNo >= 1 && qNo <= 17) || (qNo >= 47 && qNo <= 52)) {
+                    workSum += val;
+                    workCount++;
+                } else if ((qNo >= 18 && qNo <= 46) || (qNo >= 53 && qNo <= 55)) {
+                    privateSum += val;
+                    privateCount++;
+                }
+            });
+
+            if (workCount === 0 && privateCount === 0) {
+                return {
+                    focusLabel: "傾向分析：判定対象データなし",
+                    badgeColor: "#718096",
+                    bgColor: "#f8fafc",
+                    borderColor: "#cbd5e0",
+                    comment: "回答データが十分でないため、仕事面・プライベート面の傾向を表示できません。"
+                };
+            }
+
+            const workAvg = workCount > 0 ? workSum / workCount : 0;
+            const privateAvg = privateCount > 0 ? privateSum / privateCount : 0;
+            const diff = workAvg - privateAvg;
+
+            if (diff >= 0.35) {
+                return {
+                    focusLabel: "傾向：仕事面の負担がやや目立つ状態",
+                    badgeColor: "#b7791f",
+                    bgColor: "#fffff0",
+                    borderColor: "#f6e05e",
+                    comment:
+                        "回答の傾向からは、プライベート面よりも仕事上の負担や職場環境・業務の進め方の方にやや重みがみられます。抱えているタスクの優先順位を見直したり、業務の分担や進め方について上司・同僚や実施者に相談したりして、仕事側の負荷を和らげる工夫をしてみてください。"
+                };
+            } else if (diff <= -0.35) {
+                return {
+                    focusLabel: "傾向：プライベート・心身面の負担がやや目立つ状態",
+                    badgeColor: "#9b2c2c",
+                    bgColor: "#fff5f5",
+                    borderColor: "#feb2b2",
+                    comment:
+                        "回答の傾向からは、仕事面よりもプライベートや心身のコンディション・休息面の方にやや負担がかかっている可能性があります。家庭やプライベートの用事と重なって睡眠や休息が削られていないか振り返り、無理のない範囲で休養をとるようにしてください。つらさが続く場合は実施者や相談窓口へご相談ください。"
+                };
+            } else if (workAvg >= 2.7 || privateAvg >= 2.7) {
+                return {
+                    focusLabel: "傾向：仕事・プライベートの両面で負担が見られる状態",
+                    badgeColor: "#c53030",
+                    bgColor: "#fff5f5",
+                    borderColor: "#feb2b2",
+                    comment:
+                        "仕事面とプライベート・心身面の両方で負担が重なっている可能性があります。どちらか一方だけを我慢するのではなく、まずは休息時間を確保したうえで、職場で調整できる業務や相談できる窓口がないか整理してみてください。"
+                };
+            } else {
+                return {
+                    focusLabel: "傾向：仕事・プライベートのバランスが比較的保たれている状態",
+                    badgeColor: "#2f855a",
+                    bgColor: "#f0fff4",
+                    borderColor: "#9ae6b4",
+                    comment:
+                        "仕事面とプライベート・心身面のどちらかに極端な偏りはみられず、比較的バランスが保たれている傾向です。今後も無理をしすぎないよう、日常の休息や気分転換の時間を大切にしてください。"
+                };
+            }
+        }
+
+        function renderStressProfileChart(qList) {
+            const canvas = document.getElementById('stressProfileChart');
+            if (!canvas || typeof Chart === 'undefined') return;
+
+            const groups = [
+                { label: '仕事の量的負担 (1-3)', start: 1, end: 3, sum: 0 },
+                { label: '仕事の質的負担 (4-6)', start: 4, end: 6, sum: 0 },
+                { label: '身体的負担度 (7)', start: 7, end: 7, sum: 0 },
+                { label: '職場の対人関係 (8-10)', start: 8, end: 10, sum: 0 },
+                { label: '職場環境 (11)', start: 11, end: 11, sum: 0 },
+                { label: '仕事のコントロール (12-14)', start: 12, end: 14, sum: 0 },
+                { label: '技能の活用度 (15)', start: 15, end: 15, sum: 0 },
+                { label: '適性度 (16)', start: 16, end: 16, sum: 0 },
+                { label: '働きがい (17)', start: 17, end: 17, sum: 0 },
+                { label: '活気 (18-20)', start: 18, end: 20, sum: 0 },
+                { label: 'イライラ感 (21-23)', start: 21, end: 23, sum: 0 },
+                { label: '疲労感 (24-26)', start: 24, end: 26, sum: 0 },
+                { label: '不安感 (27-29)', start: 27, end: 29, sum: 0 },
+                { label: '抑うつ感 (30-35)', start: 30, end: 35, sum: 0 },
+                { label: '身体愁訴 (36-46)', start: 36, end: 46, sum: 0 },
+                { label: '上司からの支持 (47-49)', start: 47, end: 49, sum: 0 },
+                { label: '同僚からの支持 (50-52)', start: 50, end: 52, sum: 0 },
+                { label: '家族・友人等 (53-55)', start: 53, end: 55, sum: 0 },
+                { label: '満足度 (56-57)', start: 56, end: 57, sum: 0 }
+            ];
+
+            qList.forEach(item => {
+                const qNo = Number(item.no);
+                const val = Number(item.answer);
+                if (!isNaN(qNo) && !isNaN(val) && val >= 1 && val <= 4) {
+                    groups.forEach(g => {
+                        if (qNo >= g.start && qNo <= g.end) {
+                            g.sum += val;
+                        }
+                    });
+                }
+            });
+
+            if (stressChartInstance) {
+                stressChartInstance.destroy();
+            }
+
+            stressChartInstance = new Chart(canvas.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: groups.map(g => g.label),
+                    datasets: [{
+                        label: '集計スコア',
+                        data: groups.map(g => g.sum),
+                        backgroundColor: 'rgba(43, 108, 176, 0.7)',
+                        borderColor: 'rgba(43, 108, 176, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            title: { display: true, text: '合計点（回答値合算）' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderResultView(resultData) {
+            const qList = resultData.questions || [];
+            let answeredCount = 0;
+            let areaA = 0;
+            let areaB = 0;
+            let areaC = 0;
+
+            qList.forEach(item => {
+                const numVal = Number(item.answer);
+                const qNum = Number(item.no);
+                if (!isNaN(numVal) && numVal >= 1 && numVal <= 4) {
+                    answeredCount++;
+                    if (qNum >= 1 && qNum <= 17) areaA += numVal;
+                    else if (qNum >= 18 && qNum <= 46) areaB += numVal;
+                    else if (qNum >= 47 && qNum <= 57) areaC += numVal;
+                }
+            });
+
+            const advice = getGeneralAdviceComment(qList);
+            const wpAdvice = getWorkPrivateAdviceComment(qList);
+
+            let rowsHtml = '';
+            qList.forEach(item => {
+                const v = item.answer;
+                let optText = v;
+                if (v == 1 && item.opt1) optText = `1: ${item.opt1}`;
+                else if (v == 2 && item.opt2) optText = `2: ${item.opt2}`;
+                else if (v == 3 && item.opt3) optText = `3: ${item.opt3}`;
+                else if (v == 4 && item.opt4) optText = `4: ${item.opt4}`;
+
+                const qText = [item.q1, item.q2, item.q3].filter(Boolean).join(' ');
+                rowsHtml += `
+                    <div class="confirm-item">
+                        <strong>問 ${item.no}:</strong> ${qText}<br>
+                        <span style="color:var(--primary-color); font-weight:bold;">回答: ${optText || '未回答'}</span>
+                    </div>
+                `;
+            });
+
+            const submittedStr = resultData.submittedAt
+                ? new Date(resultData.submittedAt).toLocaleString('ja-JP')
+                : '-';
+
+            const viewEl = document.getElementById('resultViewArea');
+            viewEl.innerHTML = `
+                <div class="employee-info-box">
+                    <div><strong>氏名:</strong> ${resultData.employeeName} （ID: ${resultData.employeeId}）</div>
+                    <div><strong>職場名:</strong> ${resultData.deptName || '-'} ／ <strong>性別:</strong> ${resultData.gender || '-'}</div>
+                    <div><strong>回答日時:</strong> ${submittedStr}</div>
+                </div>
+
+                <div class="summary-grid">
+                    <div class="summary-card">
+                        <div class="summary-label">回答済み項目数</div>
+                        <div class="summary-value">${answeredCount} / ${qList.length} 問</div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="summary-label">領域A（問1〜17）合計</div>
+                        <div class="summary-value">${areaA} 点</div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="summary-label">領域B（問18〜46）合計</div>
+                        <div class="summary-value">${areaB} 点</div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="summary-label">領域C（問47〜57）合計</div>
+                        <div class="summary-value">${areaC} 点</div>
+                    </div>
+                </div>
+
+                <div style="background: #fff; border: 1px solid var(--border-color); border-radius: 8px; padding: 16px; margin-bottom: 20px;">
+                    <h3 style="margin-top: 0;">ストレスプロフィール（スコアグラフ）</h3>
+                    <canvas id="stressProfileChart" height="120"></canvas>
+                </div>
+
+                <div style="background: ${advice.bgColor}; border: 1px solid ${advice.borderColor}; border-radius: 8px; padding: 16px; margin-bottom: 16px;">
+                    <div style="font-weight: bold; color: ${advice.badgeColor}; font-size: 16px; margin-bottom: 8px;">
+                        💬 ${advice.levelText}（一般的コメント）
+                    </div>
+                    <p style="margin: 0 0 8px 0; font-size: 14px; color: #2d3748;">
+                        ${advice.comment}
+                    </p>
+                    <div class="hint-text" style="margin: 0;">
+                        ※本コメントは回答傾向をもとにした一般的なセルフケアの目安であり、医学的診断や高ストレス判定を確定するものではありません。
+                    </div>
+                </div>
+
+                <div style="background: ${wpAdvice.bgColor}; border: 1px solid ${wpAdvice.borderColor}; border-radius: 8px; padding: 16px; margin-bottom: 20px;">
+                    <div style="font-weight: bold; color: ${wpAdvice.badgeColor}; font-size: 16px; margin-bottom: 8px;">
+                        🧭 ${wpAdvice.focusLabel}
+                    </div>
+                    <p style="margin: 0 0 8px 0; font-size: 14px; color: #2d3748;">
+                        ${wpAdvice.comment}
+                    </p>
+                    <div class="hint-text" style="margin: 0;">
+                        ※回答項目の平均傾向をもとにした一般的な目安であり、ストレスの原因や状態を断定するものではありません。
+                    </div>
+                </div>
+
+                <h3>回答内容一覧</h3>
+                <div style="background: #f8fafc; padding: 16px; border-radius: 6px; border: 1px solid var(--border-color);">
+                    ${rowsHtml}
+                </div>
+
+                <div class="button-group no-print">
+                    <button type="button" class="outline-btn" onclick="window.print()">🖨 印刷 / PDF保存</button>
+                    <button type="button" onclick="returnToStart()">最初に戻る</button>
+                </div>
+            `;
+            viewEl.style.display = 'block';
+            renderStressProfileChart(qList);
+        }
+
         function returnToStart() {
             selectedEmployee = null;
+            registeredPassword = "";
+            currentPasswordHash = "";
             answersState = {};
             currentQuestionIndex = 0;
             document.getElementById('groupSelect').value = "";
+            document.getElementById('setPassword').value = "";
+            document.getElementById('setPasswordConfirm').value = "";
             updateEmployeeSelect();
             switchStep('step1');
             window.scrollTo(0, 0);
