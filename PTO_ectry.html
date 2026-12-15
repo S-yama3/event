@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>有給休暇 申請・閲覧</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --ok-bg: #f0fdf4;
+      --ok-text: #15803d;
+      --border: #cbd5e1;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 960px;
+      margin: 24px auto;
+      padding: 0 16px 40px;
+    }
+    header {
+      margin-bottom: 18px;
+    }
+    header h1 {
+      margin: 0 0 4px;
+      font-size: 1.35rem;
+    }
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 1.05rem;
+      border-left: 4px solid var(--primary);
+      padding-left: 10px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    label {
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    select, input[type="date"], button {
+      height: 40px;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+      color: var(--text);
+    }
+    select:focus, input:focus {
+      outline: 2px solid rgba(29, 78, 216, 0.25);
+      border-color: var(--primary);
+    }
+    .calc-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-size: 0.9rem;
+    }
+    .calc-box strong {
+      color: var(--primary);
+    }
+    .msg {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .msg.error {
+      display: block;
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+    .msg.success {
+      display: block;
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border: 1px solid #bbf7d0;
+    }
+    .actions {
+      margin-top: 16px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0 20px;
+    }
+    button.primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+    button.secondary {
+      background: #f1f5f9;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    th, td {
+      border-bottom: 1px solid #e2e8f0;
+      padding: 9px 10px;
+      text-align: left;
+      white-space: nowrap;
+    }
+    th {
+      background: #f8fafc;
+      font-weight: 600;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .badge-wait { background: #fef3c7; color: #92400e; }
+    .badge-done { background: #dcfce7; color: #166534; }
+    .small-note {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>有給休暇 申請・閲覧</h1>
+      <p>会社休日は選択できません。申請内容はスプレッドシートに保存され、閲覧一覧で確認できます。</p>
+    </header>
+
+    <!-- 申請フォーム -->
+    <section class="card">
+      <h2>有給申請フォーム</h2>
+
+      <div class="grid">
+        <div class="field">
+          <label for="employeeSelect">社員</label>
+          <select id="employeeSelect">
+            <option value="">読み込み中...</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="leaveDate">取得日</label>
+          <input type="date" id="leaveDate" />
+          <span id="holidayHint" class="small-note"></span>
+        </div>
+
+        <div class="field">
+          <label for="leaveType">区分</label>
+          <select id="leaveType">
+            <option value="1日">1日</option>
+            <option value="半日">半日</option>
+            <option value="2時間">2時間</option>
+            <option value="1時間">1時間</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="calc-box">
+        <div>1日所定労働時間：<strong id="workHoursView">7.75</strong> 時間</div>
+        <div>換算時間数：<strong id="hoursCalcView">7.75</strong> 時間</div>
+        <div>換算日数：<strong id="daysCalcView">1.000</strong> 日</div>
+      </div>
+
+      <div id="formMsg" class="msg"></div>
+
+      <div class="actions">
+        <button id="submitBtn" class="primary" type="button">申請を送信</button>
+        <span id="loadingStatus" class="small-note">マスタ読込中...</span>
+      </div>
+    </section>
+
+    <!-- 申請閲覧 -->
+    <section class="card">
+      <h2>申請一覧（閲覧）</h2>
+
+      <div class="toolbar">
+        <select id="filterEmployee">
+          <option value="">全社員を表示</option>
+        </select>
+        <button id="reloadBtn" class="secondary" type="button">再読込</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>申請日時</th>
+              <th>社員コード</th>
+              <th>氏名</th>
+              <th>取得日</th>
+              <th>区分</th>
+              <th>時間数</th>
+              <th>換算日数</th>
+              <th>取込状況</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr><td colspan="8">読み込み中...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // ★ ご自身のGAS WebアプリURLに書き換えてください
+    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwa8kf6qh2A2LNYd2Jt8MYnf487M9Zx2hsxDm5PomgkwM9vIU0qxGEizTGDPE0jd2jATg/exec';
+
+    let employees = [];
+    let holidayMap = new Map(); // 'YYYY-MM-DD' -> HolidayName
+
+    const elEmpSelect = document.getElementById('employeeSelect');
+    const elFilterEmp = document.getElementById('filterEmployee');
+    const elLeaveDate = document.getElementById('leaveDate');
+    const elLeaveType = document.getElementById('leaveType');
+    const elHolidayHint = document.getElementById('holidayHint');
+    const elWorkHoursView = document.getElementById('workHoursView');
+    const elHoursCalcView = document.getElementById('hoursCalcView');
+    const elDaysCalcView = document.getElementById('daysCalcView');
+    const elFormMsg = document.getElementById('formMsg');
+    const elSubmitBtn = document.getElementById('submitBtn');
+    const elLoadingStatus = document.getElementById('loadingStatus');
+    const elReloadBtn = document.getElementById('reloadBtn');
+    const elHistoryBody = document.getElementById('historyBody');
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      bindEvents();
+      await initPage();
+    });
+
+    function bindEvents() {
+      elEmpSelect.addEventListener('change', () => {
+        updateCalcPreview();
+        // 申請者選択に連動して閲覧フィルタも合わせる（必要なければ外せます）
+        if (elEmpSelect.value) {
+          elFilterEmp.value = elEmpSelect.value;
+          loadHistory(elFilterEmp.value);
+        }
+      });
+
+      elLeaveType.addEventListener('change', updateCalcPreview);
+
+      elLeaveDate.addEventListener('change', validateHolidayDate);
+
+      elFilterEmp.addEventListener('change', () => {
+        loadHistory(elFilterEmp.value);
+      });
+
+      elReloadBtn.addEventListener('click', () => {
+        loadHistory(elFilterEmp.value);
+      });
+
+      elSubmitBtn.addEventListener('click', submitRequest);
+    }
+
+    async function initPage() {
+      setMessage('', '');
+      elSubmitBtn.disabled = true;
+      elLoadingStatus.textContent = '社員・会社休日データを取得中...';
+
+      try {
+        const res = await fetch(`${GAS_WEB_APP_URL}?action=init`);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.message || '初期データの取得に失敗しました');
+
+        employees = data.employees || [];
+        holidayMap.clear();
+        (data.holidays || []).forEach(h => {
+          if (h.date) holidayMap.set(h.date, h.name || '会社休日');
+        });
+
+        renderEmployeeOptions();
+        updateCalcPreview();
+        updateHolidayHint();
+
+        elSubmitBtn.disabled = false;
+        elLoadingStatus.textContent = `登録休日: ${holidayMap.size}件`;
+
+        await loadHistory('');
+      } catch (err) {
+        elLoadingStatus.textContent = '読込エラー';
+        setMessage('error', `初期化エラー: ${err.message}`);
+      }
+    }
+
+    function renderEmployeeOptions() {
+      elEmpSelect.innerHTML = '<option value="">選択してください</option>';
+      elFilterEmp.innerHTML = '<option value="">全社員を表示</option>';
+
+      employees.forEach(emp => {
+        const opt1 = document.createElement('option');
+        opt1.value = emp.code;
+        opt1.textContent = `${emp.code}：${emp.name}${emp.department ? '（' + emp.department + '）' : ''}`;
+        elEmpSelect.appendChild(opt1);
+
+        const opt2 = document.createElement('option');
+        opt2.value = emp.code;
+        opt2.textContent = `${emp.code}：${emp.name}`;
+        elFilterEmp.appendChild(opt2);
+      });
+    }
+
+    function getSelectedEmployee() {
+      const code = elEmpSelect.value;
+      return employees.find(e => e.code === code) || null;
+    }
+
+    function calcLeaveValues(leaveType, workHoursPerDay) {
+      const wh = (Number(workHoursPerDay) > 0) ? Number(workHoursPerDay) : 7.75;
+      let hoursValue = 0;
+      let daysValue = 0;
+
+      if (leaveType === '1日') {
+        hoursValue = wh;
+        daysValue = 1.0;
+      } else if (leaveType === '半日') {
+        hoursValue = wh / 2;
+        daysValue = 0.5;
+      } else if (leaveType === '2時間') {
+        hoursValue = 2.0;
+        daysValue = 2.0 / wh;
+      } else if (leaveType === '1時間') {
+        hoursValue = 1.0;
+        daysValue = 1.0 / wh;
+      }
+
+      return {
+        workHoursPerDay: round2(wh),
+        hoursValue: round2(hoursValue),
+        daysValue: round3(daysValue)
+      };
+    }
+
+    function updateCalcPreview() {
+      const emp = getSelectedEmployee();
+      const wh = emp ? emp.workHoursPerDay : 7.75;
+      const calc = calcLeaveValues(elLeaveType.value, wh);
+
+      elWorkHoursView.textContent = calc.workHoursPerDay.toFixed(2);
+      elHoursCalcView.textContent = calc.hoursValue.toFixed(2);
+      elDaysCalcView.textContent = calc.daysValue.toFixed(3);
+    }
+
+    function updateHolidayHint() {
+      const sample = Array.from(holidayMap.entries()).slice(0, 3)
+        .map(([d, n]) => `${d}（${n}）`).join('、');
+      elHolidayHint.textContent = sample
+        ? `会社休日は選択不可（例: ${sample}）`
+        : '会社休日は選択不可';
+    }
+
+    function validateHolidayDate() {
+      const d = elLeaveDate.value;
+      if (!d) return true;
+
+      if (holidayMap.has(d)) {
+        const hName = holidayMap.get(d);
+        elLeaveDate.value = '';
+        setMessage('error', `${d} は会社休日（${hName}）のため選択できません。`);
+        return false;
+      }
+      setMessage('', '');
+      return true;
+    }
+
+    async function submitRequest() {
+      setMessage('', '');
+      const emp = getSelectedEmployee();
+      const leaveDate = elLeaveDate.value;
+      const leaveType = elLeaveType.value;
+
+      if (!emp) {
+        setMessage('error', '社員を選択してください。');
+        return;
+      }
+      if (!leaveDate) {
+        setMessage('error', '取得日を選択してください。');
+        return;
+      }
+      if (!validateHolidayDate()) {
+        return;
+      }
+
+      const calc = calcLeaveValues(leaveType, emp.workHoursPerDay);
+
+      elSubmitBtn.disabled = true;
+      elLoadingStatus.textContent = '送信中...';
+
+      try {
+        // GAS doPost のCORS制限を避けるため text/plain で送信
+        const res = await fetch(GAS_WEB_APP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'create',
+            employeeCode: emp.code,
+            leaveDate: leaveDate,
+            leaveType: leaveType,
+            hoursValue: calc.hoursValue,
+            daysValue: calc.daysValue
+          })
+        });
+
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.message || '送信に失敗しました');
+
+        setMessage(
+          'success',
+          `申請を登録しました（${data.data.requestId}：${data.data.employeeName} / ${data.data.leaveDate} / ${data.data.leaveType} / ${data.data.daysValue}日）`
+        );
+
+        elLeaveDate.value = '';
+        await loadHistory(elFilterEmp.value);
+      } catch (err) {
+        setMessage('error', `送信エラー: ${err.message}`);
+      } finally {
+        elSubmitBtn.disabled = false;
+        elLoadingStatus.textContent = `登録休日: ${holidayMap.size}件`;
+      }
+    }
+
+    async function loadHistory(empCode) {
+      elHistoryBody.innerHTML = '<tr><td colspan="8">読み込み中...</td></tr>';
+      try {
+        const q = new URLSearchParams({ action: 'history' });
+        if (empCode) q.set('empCode', empCode);
+
+        const res = await fetch(`${GAS_WEB_APP_URL}?${q.toString()}`);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.message || '履歴取得に失敗しました');
+
+        renderHistoryTable(data.requests || []);
+      } catch (err) {
+        elHistoryBody.innerHTML = `<tr><td colspan="8">取得エラー: ${escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    function renderHistoryTable(rows) {
+      if (!rows.length) {
+        elHistoryBody.innerHTML = '<tr><td colspan="8">該当する申請データはありません。</td></tr>';
+        return;
+      }
+
+      elHistoryBody.innerHTML = rows.map(r => {
+        const isSynced = Number(r.syncedToSql) === 1;
+        const badge = isSynced
+          ? '<span class="badge badge-done">SQL取込済</span>'
+          : '<span class="badge badge-wait">一時保存中</span>';
+
+        return `
+          <tr>
+            <td>${escapeHtml(r.appliedAt)}</td>
+            <td>${escapeHtml(r.employeeCode)}</td>
+            <td>${escapeHtml(r.employeeName)}</td>
+            <td>${escapeHtml(r.leaveDate)}</td>
+            <td>${escapeHtml(r.leaveType)}</td>
+            <td>${Number(r.hoursValue).toFixed(2)}</td>
+            <td>${Number(r.daysValue).toFixed(3)}</td>
+            <td>${badge}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function setMessage(type, text) {
+      elFormMsg.className = 'msg';
+      if (!type || !text) {
+        elFormMsg.textContent = '';
+        return;
+      }
+      elFormMsg.classList.add(type);
+      elFormMsg.textContent = text;
+    }
+
+    function round2(n) {
+      return Math.round(Number(n) * 100) / 100;
+    }
+
+    function round3(n) {
+      return Math.round(Number(n) * 1000) / 1000;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
