@@ -35,20 +35,10 @@
             padding-bottom: 8px;
             margin-top: 0;
         }
-        .step-section {
-            display: none;
-        }
-        .step-section.active {
-            display: block;
-        }
-        .form-group {
-            margin-bottom: 20px;
-        }
-        label {
-            display: block;
-            font-weight: bold;
-            margin-bottom: 8px;
-        }
+        .step-section { display: none; }
+        .step-section.active { display: block; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; font-weight: bold; margin-bottom: 8px; }
         select {
             width: 100%;
             padding: 10px;
@@ -68,15 +58,15 @@
             font-weight: bold;
             transition: background-color 0.2s;
         }
-        button:hover {
-            background-color: var(--primary-hover);
+        button:hover { background-color: var(--primary-hover); }
+        button.secondary { background-color: #718096; }
+        button.secondary:hover { background-color: #4a5568; }
+        button.draft-btn {
+            background-color: #dd6b20;
+            width: 100%;
+            margin-top: 16px;
         }
-        button.secondary {
-            background-color: #718096;
-        }
-        button.secondary:hover {
-            background-color: #4a5568;
-        }
+        button.draft-btn:hover { background-color: #c05621; }
         .button-group {
             display: flex;
             justify-content: space-between;
@@ -97,15 +87,8 @@
             color: #1a202c;
             line-height: 1.5;
         }
-        .question-line {
-            display: block;
-            margin-bottom: 4px;
-        }
-        .options-group {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
+        .question-line { display: block; margin-bottom: 4px; }
+        .options-group { display: flex; flex-direction: column; gap: 12px; }
         .option-label {
             display: flex;
             align-items: center;
@@ -118,23 +101,10 @@
             font-size: 14px;
             transition: all 0.2s;
         }
-        .option-label:hover {
-            background: #edf2f7;
-            border-color: #cbd5e0;
-        }
-        .option-label input {
-            margin-right: 10px;
-            transform: scale(1.1);
-        }
-        .option-label input:checked + span {
-            font-weight: bold;
-            color: var(--primary-color);
-        }
-        
-        /* プログレスバー */
-        .progress-container {
-            margin-bottom: 25px;
-        }
+        .option-label:hover { background: #edf2f7; border-color: #cbd5e0; }
+        .option-label input { margin-right: 10px; transform: scale(1.1); }
+        .option-label input:checked + span { font-weight: bold; color: var(--primary-color); }
+        .progress-container { margin-bottom: 25px; }
         .progress-header {
             display: flex;
             justify-content: space-between;
@@ -156,12 +126,11 @@
             width: 0%;
             transition: width 0.3s ease;
         }
-
         #loading {
             display: none;
             position: fixed;
             top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(255,255,255,0.8);
+            background: rgba(255,255,255,0.85);
             z-index: 999;
             text-align: center;
             padding-top: 200px;
@@ -185,14 +154,14 @@
 </head>
 <body>
 
-    <div id="loading">データを読み込んでいます...</div>
+    <div id="loading">通信中です...</div>
 
     <div class="container">
         <!-- STEP 1: 初期選択画面 -->
         <div id="step1" class="step-section active">
             <h2>ストレスチェック回答</h2>
             <p>回答者を選択して「回答へ進む」を押してください。</p>
-            
+
             <div class="form-group">
                 <label for="groupSelect">グループ（職場名）</label>
                 <select id="groupSelect" onchange="onGroupChange()">
@@ -216,8 +185,7 @@
         <div id="step2" class="step-section">
             <h2>ストレスチェック回答</h2>
             <div class="employee-info-box" id="selectedEmployeeDisplay"></div>
-            
-            <!-- プログレスバー -->
+
             <div class="progress-container">
                 <div class="progress-header">
                     <span id="progressText">質問 1 / -- 問</span>
@@ -234,13 +202,16 @@
                 <button type="button" class="secondary" id="prevQBtn" onclick="prevQuestion()">⬅ 前の質問</button>
                 <button type="button" id="nextQBtn" onclick="nextQuestion()">次へ ➔</button>
             </div>
+
+            <!-- 一時保存ボタン -->
+            <button type="button" class="draft-btn" onclick="saveDraftToServer()">💾 回答を一時保存して中断する</button>
         </div>
 
         <!-- STEP 3: 確認画面 -->
         <div id="step3" class="step-section">
             <h2>入力内容の確認</h2>
             <p>以下の内容で送信します。よろしければ「送信する」ボタンを押してください。</p>
-            
+
             <div id="confirmContent" style="background: #f8fafc; padding: 20px; border-radius: 6px; border: 1px solid var(--border-color); margin-bottom: 20px;"></div>
 
             <div class="button-group">
@@ -249,7 +220,7 @@
             </div>
         </div>
 
-        <!-- STEP 4: 完了画面 -->
+        <!-- STEP 4: 完了画面（本送信） -->
         <div id="step4" class="step-section">
             <h2>送信完了</h2>
             <p style="font-size: 18px; text-align: center; margin: 40px 0;">ストレスチェック回答が正常に保存されました。</p>
@@ -257,32 +228,46 @@
                 <button type="button" onclick="location.reload()">最初に戻る</button>
             </div>
         </div>
+
+        <!-- STEP 5: 一時保存完了画面 -->
+        <div id="step5" class="step-section">
+            <h2>一時保存完了</h2>
+            <p style="font-size: 16px; text-align: center; margin: 30px 0;">
+                途中までの回答を一時保存しました。<br>
+                再開する際は、再度このページを開いて同じ担当者を選択してください。
+            </p>
+            <div style="text-align: center;">
+                <button type="button" onclick="location.reload()">最初に戻る</button>
+            </div>
+        </div>
     </div>
 
     <script>
-        const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyGTP02YkBmGC4gc_ujaSvVv5QRExA-vPS7mlvhbwz0PQ4dTKrV9ejtf0l1VR1ubgSoLw/exec";
+        const GAS_API_URL = "https://script.google.com/macros/s/AKfycby5_ODil_oI-VY1H2vCIQAUeblCxKmSM5vZrFC1nCoy4TDPn_mYzB4nHwfkxQYGyJsRzw/exec";
 
         let allEmployees = [];
         let allQuestions = [];
+        let allDrafts = {};
         let selectedEmployee = null;
         let answersState = {};
         let currentQuestionIndex = 0;
 
         window.onload = function() {
-            document.getElementById('loading').style.display = 'block';
-            
+            showLoading("データを読み込んでいます...");
+
             const callbackName = 'handleInitialData_' + Math.round(Math.random() * 100000);
-            
+
             window[callbackName] = function(data) {
-                document.getElementById('loading').style.display = 'none';
+                hideLoading();
                 if (data.error) {
                     alert('エラー: ' + data.error);
                     return;
                 }
                 allEmployees = data.employees;
                 allQuestions = data.questions;
+                allDrafts = data.drafts || {};
                 initGroupSelect();
-                
+
                 delete window[callbackName];
                 scriptTag.remove();
             };
@@ -290,16 +275,26 @@
             const scriptTag = document.createElement('script');
             scriptTag.src = `${GAS_API_URL}?callback=${callbackName}`;
             scriptTag.onerror = function() {
-                document.getElementById('loading').style.display = 'none';
+                hideLoading();
                 alert('データの読み込みに失敗しました（ネットワークエラー）');
             };
             document.body.appendChild(scriptTag);
         };
 
+        function showLoading(msg) {
+            const el = document.getElementById('loading');
+            el.textContent = msg || '処理中です...';
+            el.style.display = 'block';
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').style.display = 'none';
+        }
+
         function initGroupSelect() {
             const groupSelect = document.getElementById('groupSelect');
             const groups = [...new Set(allEmployees.map(e => e.deptName))].filter(Boolean);
-            
+
             groups.forEach(group => {
                 const opt = document.createElement('option');
                 opt.value = group;
@@ -316,18 +311,19 @@
         function updateEmployeeSelect() {
             const selectedGroup = document.getElementById('groupSelect').value;
             const employeeSelect = document.getElementById('employeeSelect');
-            
+
             employeeSelect.innerHTML = '<option value="">-- 担当者を選択してください --</option>';
-            
+
             let filteredEmployees = allEmployees;
             if (selectedGroup !== "") {
                 filteredEmployees = allEmployees.filter(e => e.deptName === selectedGroup);
             }
-            
+
             filteredEmployees.forEach(emp => {
+                const hasDraft = allDrafts[String(emp.id1)] ? "【一時保存あり】" : "";
                 const opt = document.createElement('option');
                 opt.value = emp.id1;
-                opt.textContent = `${emp.name} （ID: ${emp.id1} / 職場: ${emp.deptName}）`;
+                opt.textContent = `${hasDraft}${emp.name} （ID: ${emp.id1} / 職場: ${emp.deptName}）`;
                 employeeSelect.appendChild(opt);
             });
         }
@@ -340,10 +336,29 @@
             }
             selectedEmployee = allEmployees.find(e => String(e.id1) === String(empId));
             document.getElementById('selectedEmployeeDisplay').innerHTML = `
-                <strong></strong> ${selectedEmployee.name} （職場: ${selectedEmployee.deptName}）
+                <strong>${selectedEmployee.name}</strong> （職場: ${selectedEmployee.deptName}）
             `;
-            
-            currentQuestionIndex = 0;
+
+            // サーバーに一時保存データがあるか確認
+            const draft = allDrafts[String(empId)];
+            if (draft && Object.keys(draft.answers || {}).length > 0) {
+                const count = Object.keys(draft.answers).length;
+                const resume = confirm(
+                    `一時保存された回答データ（${count} / ${allQuestions.length} 問回答済み）があります。\n続きから再開しますか？\n（「キャンセル」を押すと最初からやり直します）`
+                );
+                if (resume) {
+                    answersState = Object.assign({}, draft.answers);
+                    const maxIdx = Math.max(0, allQuestions.length - 1);
+                    currentQuestionIndex = Math.min(Math.max(0, draft.currentQuestionIndex || 0), maxIdx);
+                } else {
+                    answersState = {};
+                    currentQuestionIndex = 0;
+                }
+            } else {
+                answersState = {};
+                currentQuestionIndex = 0;
+            }
+
             renderCurrentQuestion();
             switchStep('step2');
             window.scrollTo(0, 0);
@@ -351,10 +366,10 @@
 
         function renderCurrentQuestion() {
             if (allQuestions.length === 0) return;
-            
+
             const q = allQuestions[currentQuestionIndex];
             const container = document.getElementById('singleQuestionContainer');
-            
+
             const total = allQuestions.length;
             const current = currentQuestionIndex + 1;
             const percent = Math.round((current / total) * 100);
@@ -362,7 +377,7 @@
             document.getElementById('progressText').textContent = `質問 ${current} / ${total} 問`;
             document.getElementById('progressPercent').textContent = `${percent}%`;
             document.getElementById('progressBarFill').style.width = `${percent}%`;
-            
+
             let qLinesHtml = '';
             if (q.q1) qLinesHtml += `<span class="question-line">${q.q1}</span>`;
             if (q.q2) qLinesHtml += `<span class="question-line">${q.q2}</span>`;
@@ -387,18 +402,9 @@
 
             const prevBtn = document.getElementById('prevQBtn');
             const nextBtn = document.getElementById('nextQBtn');
-            
-            if (currentQuestionIndex === 0) {
-                prevBtn.style.display = 'none';
-            } else {
-                prevBtn.style.display = 'inline-block';
-            }
 
-            if (currentQuestionIndex === allQuestions.length - 1) {
-                nextBtn.textContent = '確認画面へ進む ➔';
-            } else {
-                nextBtn.textContent = '次へ ➔';
-            }
+            prevBtn.style.display = currentQuestionIndex === 0 ? 'none' : 'inline-block';
+            nextBtn.textContent = currentQuestionIndex === allQuestions.length - 1 ? '確認画面へ進む ➔' : '次へ ➔';
         }
 
         function saveCurrentAnswer(qNo, val) {
@@ -436,13 +442,51 @@
             window.scrollTo(0, 0);
         }
 
+        // サーバーへ一時保存
+        function saveDraftToServer() {
+            if (!selectedEmployee) return;
+            if (Object.keys(answersState).length === 0) {
+                alert('まだ1問も回答されていません。');
+                return;
+            }
+
+            showLoading("一時保存しています...");
+
+            const payload = {
+                action: "saveDraft",
+                employeeId: selectedEmployee.id1,
+                employeeName: selectedEmployee.name,
+                answers: answersState,
+                currentQuestionIndex: currentQuestionIndex
+            };
+
+            fetch(GAS_API_URL, {
+                method: 'POST',
+                body: JSON.stringify(payload)
+            })
+            .then(response => response.json())
+            .then(res => {
+                hideLoading();
+                if (res.success) {
+                    switchStep('step5');
+                    window.scrollTo(0, 0);
+                } else {
+                    throw new Error(res.error || '不明なエラー');
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                alert('一時保存に失敗しました: ' + error.message);
+            });
+        }
+
         function goToStep3() {
             const confirmBox = document.getElementById('confirmContent');
             let html = `<h3>【担当者情報】</h3>
                         <div class="confirm-item"><strong>氏名:</strong> ${selectedEmployee.name} (ID: ${selectedEmployee.id1})</div>
                         <div class="confirm-item"><strong>職場名:</strong> ${selectedEmployee.deptName}</div>
                         <h3>【回答サマリー】</h3>`;
-            
+
             allQuestions.forEach(q => {
                 const ans = answersState[q.no];
                 let ansText = "未回答";
@@ -450,11 +494,11 @@
                 else if (ans == 2) ansText = "2: " + q.opt2;
                 else if (ans == 3) ansText = "3: " + q.opt3;
                 else if (ans == 4) ansText = "4: " + q.opt4;
-                
+
                 let qParts = [q.q1, q.q2, q.q3].filter(Boolean).join('<br>');
                 html += `<div class="confirm-item"><strong>問${q.no}:</strong><br>${qParts}<br><span style="color:var(--primary-color); font-weight:bold;">➡ ${ansText}</span></div>`;
             });
-            
+
             confirmBox.innerHTML = html;
             switchStep('step3');
             window.scrollTo(0, 0);
@@ -468,8 +512,8 @@
         }
 
         function submitData() {
-            document.getElementById('loading').style.display = 'block';
-            
+            showLoading("送信しています...");
+
             const employeeArray = [
                 selectedEmployee.id1,
                 selectedEmployee.name,
@@ -480,19 +524,19 @@
                 selectedEmployee.deptCode,
                 selectedEmployee.deptName
             ];
-            
+
             const payload = {
                 employee: employeeArray,
                 answers: answersState
             };
-            
+
             fetch(GAS_API_URL, {
                 method: 'POST',
                 body: JSON.stringify(payload)
             })
             .then(response => response.json())
             .then(res => {
-                document.getElementById('loading').style.display = 'none';
+                hideLoading();
                 if (res.success) {
                     switchStep('step4');
                     window.scrollTo(0, 0);
@@ -501,7 +545,7 @@
                 }
             })
             .catch(error => {
-                document.getElementById('loading').style.display = 'none';
+                hideLoading();
                 alert('送信に失敗しました: ' + error.message);
             });
         }
@@ -514,3 +558,4 @@
         }
     </script>
 </body>
+</html>
