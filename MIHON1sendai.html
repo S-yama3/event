@@ -93,7 +93,20 @@
       color: var(--muted);
       background: #f9fafb;
       border: 1px solid var(--border);
-      padding: 6px 10px;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .auto-notice {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #1e3a8a;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      padding: 6px 12px;
       border-radius: 999px;
     }
 
@@ -127,16 +140,6 @@
 
     .btn:hover {
       background: #f3f4f6;
-    }
-
-    .btn-primary {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #fff;
-    }
-
-    .btn-primary:hover {
-      background: var(--primary-hover);
     }
 
     /* 2カラムセクション（左右の高さを揃える） */
@@ -329,12 +332,6 @@
         opacity: 1;
         visibility: visible;
         transform: translateY(0);
-      }
-
-      .btn.hover-memo:hover,
-      .btn.hover-memo:focus-visible {
-        transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
       }
 
       .detail-link.hover-memo:hover,
@@ -834,16 +831,11 @@
         <h1>見本市リアルタイム集計ダッシュボード</h1>
       </div>
       <div class="header-controls">
+        <span class="auto-notice">🔄集計内容は自動更新されます（１分単位で更新🔄リロード不要）</span>
         <div class="status-pill">
           <span class="dot" id="globalDot"></span>
           <span id="globalSyncText">同期待機中...</span>
         </div>
-        <button
-          type="button"
-          class="btn btn-primary hover-memo"
-          data-tooltip="１分単位で更新中！ボタンで更新します。"
-          onclick="refreshAll()"
-        >今すぐ更新</button>
       </div>
     </header>
 
