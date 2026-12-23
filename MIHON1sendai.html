@@ -199,6 +199,36 @@
       color: var(--muted);
     }
 
+    /* 集計切替タブ */
+    .summary-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .summary-tab-btn {
+      padding: 5px 12px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .summary-tab-btn:hover {
+      background: #e2e8f0;
+    }
+
+    .summary-tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
     .panel-actions {
       display: flex;
       flex-wrap: wrap;
@@ -831,7 +861,7 @@
         <h1>見本市リアルタイム集計ダッシュボード</h1>
       </div>
       <div class="header-controls">
-        <span class="auto-notice">🔄集計内容は内容変更時に自動更新されます（⚠️リロード不要）</span>
+        <span class="auto-notice">🔄 自動更新中</span>
         <div class="status-pill">
           <span class="dot" id="globalDot"></span>
           <span id="globalSyncText">同期待機中...</span>
@@ -921,7 +951,7 @@
           <div class="panel-head">
             <div>
               <h2 class="panel-title">売上実績（合計表・千円単位）</h2>
-              <p class="panel-sub">詳細は見本市実績集計明細へをクリック</p>
+              <p class="panel-sub" id="summaryTabSub">詳細は見本市実績集計明細へをクリック（部署別集計）</p>
             </div>
             <a
               class="detail-link hover-memo"
@@ -932,7 +962,40 @@
             </a>
           </div>
 
-          <div class="table-wrap" style="margin-top: 12px;">
+          <div class="summary-tabs" role="tablist" aria-label="集計区分タブ">
+            <button
+              type="button"
+              id="tabBtnDept"
+              class="summary-tab-btn active"
+              role="tab"
+              aria-selected="true"
+              onclick="switchSummaryTab('dept')"
+            >
+              部署別集計
+            </button>
+            <button
+              type="button"
+              id="tabBtnDivision"
+              class="summary-tab-btn"
+              role="tab"
+              aria-selected="false"
+              onclick="switchSummaryTab('division')"
+            >
+              部門別集計
+            </button>
+            <button
+              type="button"
+              id="tabBtnArea"
+              class="summary-tab-btn"
+              role="tab"
+              aria-selected="false"
+              onclick="switchSummaryTab('area')"
+            >
+              拠点別集計
+            </button>
+          </div>
+
+          <div class="table-wrap" style="margin-top: 10px;">
             <table>
               <thead>
                 <tr>
@@ -1096,25 +1159,63 @@
       { type: "sumKeys", name: "全社合計", idKey: "all_total", targetKeys: ["rs_total", "os_total"] }
     ];
 
-    // 合計表の表示順定義（拠点ブロック[小計あり] → 部門集計[小計なし] → 全社合計）
-    const ORDERED_SUMMARY_KEYS = [
-      { key: "tenpo_sub",      label: "└ 店舗小計",     rowClass: "row-sub" },
-      { key: "nouhin_sub",     label: "└ 納品小計",     rowClass: "row-sub" },
-      { key: "rs_sendai",      label: "ＲＳ仙台小計", rowClass: "row-rs" },
-      { key: "os_sendai",      label: "ＯＳ仙台小計", rowClass: "row-os" },
-      { key: "sendai_total",   label: "仙台小計",     rowClass: "row-sendai" },
+    // 合計表のタブ別表示順定義
+    const SUMMARY_TABS = {
+      // 1. 部署別集計（既存コードの合計リスト）
+      dept: {
+        label: "部署別集計",
+        btnId: "tabBtnDept",
+        rows: [
+          { key: "tenpo_sub",      label: "└ 店舗小計",     rowClass: "row-sub" },
+          { key: "nouhin_sub",     label: "└ 納品小計",     rowClass: "row-sub" },
+          { key: "rs_sendai",      label: "ＲＳ仙台小計", rowClass: "row-rs" },
+          { key: "os_sendai",      label: "ＯＳ仙台小計", rowClass: "row-os" },
+          { key: "sendai_total",   label: "仙台小計",     rowClass: "row-sendai" },
 
-      { key: "rs_koriyama",    label: "ＲＳ郡山小計", rowClass: "row-rs" },
-      { key: "os_koriyama",    label: "ＯＳ郡山小計", rowClass: "row-os" },
-      { key: "koriyama_total", label: "郡山小計",     rowClass: "row-koriyama" },
+          { key: "rs_koriyama",    label: "ＲＳ郡山小計", rowClass: "row-rs" },
+          { key: "os_koriyama",    label: "ＯＳ郡山小計", rowClass: "row-os" },
+          { key: "koriyama_total", label: "郡山小計",     rowClass: "row-koriyama" },
 
-      { key: "os_iwate",       label: "ＯＳ岩手小計", rowClass: "row-os" },
-      { key: "iwate_total",    label: "岩手小計",     rowClass: "row-iwate" },
+          { key: "os_iwate",       label: "ＯＳ岩手小計", rowClass: "row-os" },
+          { key: "iwate_total",    label: "岩手小計",     rowClass: "row-iwate" },
 
-      { key: "rs_total",       label: "ＲＳ",         rowClass: "row-dept row-dept-first" },
-      { key: "os_total",       label: "ＯＳ",         rowClass: "row-dept" },
-      { key: "all_total",      label: "全社合計",     rowClass: "row-all" }
-    ];
+          { key: "rs_total",       label: "ＲＳ",         rowClass: "row-dept row-dept-first" },
+          { key: "os_total",       label: "ＯＳ",         rowClass: "row-dept" },
+          { key: "all_total",      label: "全社合計",     rowClass: "row-all" }
+        ]
+      },
+      // 2. 部門別集計（画像右上）
+      division: {
+        label: "部門別集計",
+        btnId: "tabBtnDivision",
+        rows: [
+          { key: "tenpo_sub",      label: "└ 店舗小計",     rowClass: "row-sub" },
+          { key: "nouhin_sub",     label: "└ 納品小計",     rowClass: "row-sub" },
+          { key: "rs_sendai",      label: "ＲＳ仙台小計", rowClass: "row-rs" },
+          { key: "rs_koriyama",    label: "ＲＳ郡山小計", rowClass: "row-rs" },
+          { key: "rs_total",       label: "ＲＳ",         rowClass: "row-dept" },
+
+          { key: "os_sendai",      label: "ＯＳ仙台小計", rowClass: "row-os" },
+          { key: "os_koriyama",    label: "ＯＳ郡山小計", rowClass: "row-os" },
+          { key: "os_iwate",       label: "ＯＳ岩手小計", rowClass: "row-os" },
+          { key: "os_total",       label: "ＯＳ",         rowClass: "row-dept" },
+          { key: "all_total",      label: "全社合計",     rowClass: "row-all" }
+        ]
+      },
+      // 3. 拠点別集計（画像右下）
+      area: {
+        label: "拠点別集計",
+        btnId: "tabBtnArea",
+        rows: [
+          { key: "sendai_total",   label: "仙台小計",     rowClass: "row-sendai" },
+          { key: "koriyama_total", label: "郡山小計",     rowClass: "row-koriyama" },
+          { key: "iwate_total",    label: "岩手小計",     rowClass: "row-iwate" },
+          { key: "all_total",      label: "全社合計",     rowClass: "row-all" }
+        ]
+      }
+    };
+
+    let activeSummaryTab = "dept";
 
     let nowState = {
       rows: [],
@@ -1601,9 +1702,31 @@
       return "";
     }
 
+    function switchSummaryTab(tabKey) {
+      if (!SUMMARY_TABS[tabKey]) return;
+      activeSummaryTab = tabKey;
+
+      Object.entries(SUMMARY_TABS).forEach(([key, cfg]) => {
+        const btn = document.getElementById(cfg.btnId);
+        if (!btn) return;
+        const isActive = key === activeSummaryTab;
+        btn.classList.toggle("active", isActive);
+        btn.setAttribute("aria-selected", isActive ? "true" : "false");
+      });
+
+      const subEl = document.getElementById("summaryTabSub");
+      if (subEl) {
+        subEl.textContent = `詳細は見本市実績集計明細へをクリック（${SUMMARY_TABS[activeSummaryTab].label}）`;
+      }
+
+      renderViewSummaryTable();
+    }
+
     function renderViewSummaryTable() {
       const tbody = document.getElementById("viewSummaryTableBody");
-      tbody.innerHTML = ORDERED_SUMMARY_KEYS.map(item => {
+      const currentTab = SUMMARY_TABS[activeSummaryTab] || SUMMARY_TABS.dept;
+
+      tbody.innerHTML = currentTab.rows.map(item => {
         const d = viewState.summaryMap[item.key] || { target: 0, actual: 0, prevActual: 0 };
         const achClass = getRateClass(d.actual, d.target);
         const prevClass = getRateClass(d.actual, d.prevActual);
@@ -1737,7 +1860,7 @@
 
     window.addEventListener("DOMContentLoaded", function() {
       renderNowDashboard();
-      renderViewSummaryTable();
+      switchSummaryTab("dept");
       refreshAll();
       setInterval(refreshAll, REFRESH_INTERVAL_MS);
       setInterval(renderNowDashboard, 1000);
