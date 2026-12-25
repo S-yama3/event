@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>抱負 入力フォーム</title>
+  <style>
+    :root {
+      --primary: #007bff;
+      --primary-dark: #0056b3;
+      --bg: #f4f7f6;
+      --card: #ffffff;
+      --text: #222222;
+      --border: #cfd6dc;
+      --success: #1e7e34;
+      --error: #c82333;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      align-items: flex-start;
+    }
+    .container {
+      background: var(--card);
+      width: 100%;
+      max-width: 520px;
+      padding: 22px 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    }
+    h2 {
+      margin: 0 0 20px;
+      font-size: 19px;
+      line-height: 1.4;
+      border-bottom: 3px solid var(--primary);
+      padding-bottom: 10px;
+    }
+    .form-group { margin-bottom: 18px; }
+    label {
+      display: block;
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+    select, textarea {
+      width: 100%;
+      padding: 12px;
+      font-size: 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background-color: #fff;
+      color: var(--text);
+      font-family: inherit;
+    }
+    select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.15);
+    }
+    textarea {
+      resize: vertical;
+      line-height: 1.6;
+      min-height: 96px;
+    }
+    button {
+      width: 100%;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+      background-color: var(--primary);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button:hover { background-color: var(--primary-dark); }
+    button:disabled { background-color: #a0a8b0; cursor: not-allowed; }
+    #message {
+      margin-top: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+      min-height: 20px;
+    }
+    .success { color: var(--success); }
+    .error { color: var(--error); }
+    .link-area {
+      margin-top: 22px;
+      padding-top: 14px;
+      border-top: 1px solid #eef1f4;
+      text-align: center;
+    }
+    .link-btn {
+      display: inline-block;
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 15px;
+      padding: 8px 12px;
+    }
+    @media (min-width: 600px) {
+      body { padding: 32px 20px; }
+      .container { padding: 28px 32px; }
+      .link-area { text-align: right; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2 id="pageTitle">抱負 入力フォーム</h2>
+
+    <div class="form-group">
+      <label for="yearSelect">対象の年</label>
+      <select id="yearSelect" onchange="updateTitle()"></select>
+    </div>
+
+    <div class="form-group">
+      <label for="empSelect">名前を選択</label>
+      <select id="empSelect">
+        <option value="">読み込み中...</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="goalInput">抱負</label>
+      <textarea id="goalInput" rows="3" placeholder="抱負を入力してください"></textarea>
+    </div>
+
+    <button id="submitBtn" type="button" onclick="submitGoal()">登録する</button>
+    <div id="message"></div>
+
+    <div class="link-area">
+      <a class="link-btn" href="./view.html">一覧ページを見る &rarr;</a>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzYLOSbX6sVD2Iav1A1jvWr1GiiBytbC_18TGuZhQaCrMTEWcNp5AMwzpOWPrCXqzXj/exec';
+    // ローカルで通信なしにUI確認したい場合は true にする
+    const USE_MOCK = false;
+
+    const MOCK_EMPLOYEES = [
+      { id: '30', dept: 'RSV仙台', name: '高橋 秋男' },
+      { id: '42', dept: '総合管理部', name: '山田 信浩' }
+    ];
+
+    window.onload = function() {
+      initYearSelect();
+      loadEmployees();
+    };
+
+    function initYearSelect() {
+      const currentYear = new Date().getFullYear();
+      const nextYear = currentYear + 1;
+      const prevYear = currentYear - 1;
+      const select = document.getElementById('yearSelect');
+
+      [nextYear, currentYear, prevYear].forEach(function(y) {
+        const opt = document.createElement('option');
+        opt.value = String(y);
+        opt.textContent = y + '年';
+        if (y === nextYear) opt.selected = true;
+        select.appendChild(opt);
+      });
+      updateTitle();
+    }
+
+    function updateTitle() {
+      const y = document.getElementById('yearSelect').value;
+      document.getElementById('pageTitle').textContent = y + '年 抱負 入力フォーム';
+    }
+
+    function callApi(params, onSuccess, onError) {
+      if (USE_MOCK) {
+        setTimeout(function() {
+          if (params.action === 'getEmployees') {
+            onSuccess(MOCK_EMPLOYEES);
+          } else if (params.action === 'saveGoal') {
+            onSuccess({ status: 'created', message: params.targetYear + '年の抱負を登録しました（モック）。' });
+          }
+        }, 200);
+        return;
+      }
+
+      const cbName = 'jsonp_cb_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+      const script = document.createElement('script');
+      const query = new URLSearchParams(Object.assign({}, params, { callback: cbName }));
+
+      const cleanup = function() {
+        delete window[cbName];
+        if (script.parentNode) script.parentNode.removeChild(script);
+      };
+
+      window[cbName] = function(res) {
+        cleanup();
+        if (res && res.ok) {
+          onSuccess(res.data);
+        } else {
+          onError(new Error((res && res.error) || '通信エラー'));
+        }
+      };
+
+      script.onerror = function() {
+        cleanup();
+        onError(new Error('GASへの接続に失敗しました。デプロイ公開設定を確認してください。'));
+      };
+
+      script.src = API_URL + '?' + query.toString();
+      document.body.appendChild(script);
+    }
+
+    function loadEmployees() {
+      callApi(
+        { action: 'getEmployees' },
+        function(list) {
+          const select = document.getElementById('empSelect');
+          select.innerHTML = '<option value="">-- 選択してください --</option>';
+          list.forEach(function(emp) {
+            const opt = document.createElement('option');
+            opt.value = emp.id;
+            opt.textContent = emp.name + (emp.dept ? '（' + emp.dept + '）' : '');
+            select.appendChild(opt);
+          });
+        },
+        function(err) {
+          showMessage('社員データ読込エラー: ' + err.message, 'error');
+        }
+      );
+    }
+
+    function submitGoal() {
+      const targetYear = document.getElementById('yearSelect').value;
+      const empId = document.getElementById('empSelect').value;
+      const goalText = document.getElementById('goalInput').value;
+      const btn = document.getElementById('submitBtn');
+
+      if (!empId) {
+        showMessage('名前を選択してください。', 'error');
+        return;
+      }
+      if (!goalText.trim()) {
+        showMessage('抱負を入力してください。', 'error');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = '送信中...';
+      showMessage('', '');
+
+      callApi(
+        { action: 'saveGoal', empId: empId, goalText: goalText, targetYear: targetYear },
+        function(res) {
+          showMessage(res.message, 'success');
+          document.getElementById('goalInput').value = '';
+          btn.disabled = false;
+          btn.textContent = '登録する';
+        },
+        function(err) {
+          showMessage('エラー: ' + err.message, 'error');
+          btn.disabled = false;
+          btn.textContent = '登録する';
+        }
+      );
+    }
+
+    function showMessage(text, type) {
+      const el = document.getElementById('message');
+      el.textContent = text;
+      el.className = type;
+    }
+  </script>
+</body>
+</html>
