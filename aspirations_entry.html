@@ -14,9 +14,9 @@
       --border: #cfd6dc;
       --success: #1e7e34;
       --error: #c82333;
-      --warn-bg: #f4f7fb;
-      --warn-border: #7da0ca;
-      --warn-text: #2c3e50;
+      --guide-bg: #f4f7fb;
+      --guide-border: #7da0ca;
+      --guide-text: #2c3e50;
     }
     * { box-sizing: border-box; }
     body {
@@ -45,58 +45,16 @@
       border-bottom: 3px solid var(--primary);
       padding-bottom: 10px;
     }
-    .notice-box {
-      background-color: var(--warn-bg);
-      border: 1px solid var(--warn-border);
-      border-left: 5px solid var(--warn-border);
+    .guide-box {
+      background-color: var(--guide-bg);
+      border: 1px solid var(--guide-border);
+      border-left: 5px solid var(--guide-border);
       border-radius: 8px;
       padding: 12px 14px;
       margin-bottom: 18px;
-      color: var(--warn-text);
+      color: var(--guide-text);
       font-size: 13.5px;
       line-height: 1.6;
-    }
-    .notice-title {
-      font-weight: 700;
-      font-size: 14px;
-      margin-bottom: 6px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .notice-box ul {
-      margin: 0;
-      padding-left: 18px;
-    }
-    .notice-box li {
-      margin-bottom: 4px;
-    }
-    .notice-box li:last-child {
-      margin-bottom: 0;
-    }
-    .check-group {
-      margin-bottom: 18px;
-      background: #fafbfc;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 12px;
-    }
-    .check-label {
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-      font-size: 13.5px;
-      font-weight: 700;
-      margin: 0;
-      cursor: pointer;
-      line-height: 1.5;
-    }
-    .check-label input[type="checkbox"] {
-      margin-top: 3px;
-      width: 16px;
-      height: 16px;
-      flex-shrink: 0;
-      cursor: pointer;
     }
     .form-group { margin-bottom: 18px; }
     label {
@@ -125,23 +83,6 @@
       line-height: 1.6;
       min-height: 96px;
     }
-    .hint-text {
-      margin-top: 6px;
-      font-size: 12.5px;
-      color: #555;
-      line-height: 1.5;
-    }
-    .inline-alert {
-      margin-top: 8px;
-      padding: 9px 12px;
-      border-radius: 6px;
-      background-color: #fff3cd;
-      border: 1px solid #ffecb5;
-      color: #664d03;
-      font-size: 13px;
-      font-weight: 700;
-      display: none;
-    }
     button {
       width: 100%;
       padding: 14px;
@@ -164,24 +105,9 @@
     }
     .success { color: var(--success); }
     .error { color: var(--error); }
-    .link-area {
-      margin-top: 22px;
-      padding-top: 14px;
-      border-top: 1px solid #eef1f4;
-      text-align: center;
-    }
-    .link-btn {
-      display: inline-block;
-      color: var(--primary);
-      text-decoration: none;
-      font-weight: 700;
-      font-size: 15px;
-      padding: 8px 12px;
-    }
     @media (min-width: 600px) {
       body { padding: 32px 20px; }
       .container { padding: 28px 32px; }
-      .link-area { text-align: right; }
     }
   </style>
 </head>
@@ -189,13 +115,7 @@
   <div class="container">
     <h2 id="pageTitle">抱負 入力フォーム</h2>
 
-    <div class="notice-box" role="note">
-      <div class="notice-title">💡 抱負は業務ベースでお願いします</div>
-      <ul>
-        <li>社内で共有・振り返りを行うため、<strong>業務に関する目標</strong>を中心にご記入ください。</li>
-        <li>スローガンや四字熟語だけだと記憶から消えてしまい後から振り返りにくいため、<strong>「来年はどう変わるか」</strong>などの表現をおすすめします。</li>
-      </ul>
-    </div>
+    <div id="guideMessage" class="guide-box" role="note"></div>
 
     <div class="form-group">
       <label for="yearSelect">対象の年</label>
@@ -210,17 +130,8 @@
     </div>
 
     <div class="form-group">
-      <label for="goalInput">抱負（仕事に関する具体的な目標）</label>
-      <textarea id="goalInput" rows="3" placeholder="例：〇〇の業務フローを改善し、対応時間を短縮する" oninput="checkGoalDraft()"></textarea>
-      <div class="hint-text">※担当業務・顧客対応・品質向上・仕組み化など</div>
-      <div id="draftAlert" class="inline-alert"></div>
-    </div>
-
-    <div class="check-group">
-      <label class="check-label" for="ruleConfirm">
-        <input type="checkbox" id="ruleConfirm">
-        <span>記憶に残る振り返りやすい抱負になっていることを確認しました。</span>
-      </label>
+      <label for="goalInput">抱負</label>
+      <textarea id="goalInput" rows="3" placeholder="抱負を入力してください"></textarea>
     </div>
 
     <button id="submitBtn" type="button" onclick="submitGoal()">登録する</button>
@@ -237,79 +148,39 @@
       { id: '42', dept: '総合管理部', name: '山田 信浩' }
     ];
 
-    // よくある4字熟語・私的目標ワードの簡易検知（すり抜け・誤検知あり得るため警告止まり）
-    const YOJI_PATTERNS = [
-      '一期一会', '初志貫徹', '捲土重来', '一致団結', '粉骨砕身',
-      '猪突猛進', '温故知新', '臨機応変', '切磋琢磨', '不撓不屈',
-      '質実剛健', '百戦錬磨', '勇往邁進', '有言実行', '一心不乱',
-      '日進月歩', '試行錯誤', '創意工夫'
-    ];
-    const PRIVATE_KEYWORDS = [
-      'ダイエット', '減量', '痩せる', '筋トレ', '禁煙', '禁酒',
-      '旅行', '海外旅行', '推し活', '結婚', '婚活', '宝くじ',
-      '睡眠', '早寝早起き', '読書量'
-    ];
-
-    let bypassSoftWarning = false;
-
     window.onload = function() {
       initYearSelect();
       loadEmployees();
     };
 
+    function getDefaultTargetYear() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth() + 1; // 1〜12
+      // 5月以降は翌年、4月までは当年をデフォルトとする
+      return month >= 5 ? year + 1 : year;
+    }
+
     function initYearSelect() {
-      const currentYear = new Date().getFullYear();
-      const nextYear = currentYear + 1;
-      const prevYear = currentYear - 1;
+      const defaultYear = getDefaultTargetYear();
       const select = document.getElementById('yearSelect');
 
-      [nextYear, currentYear, prevYear].forEach(function(y) {
+      [defaultYear + 1, defaultYear, defaultYear - 1].forEach(function(y) {
         const opt = document.createElement('option');
         opt.value = String(y);
         opt.textContent = y + '年';
-        if (y === nextYear) opt.selected = true;
+        if (y === defaultYear) opt.selected = true;
         select.appendChild(opt);
       });
       updateTitle();
     }
 
     function updateTitle() {
-      const y = document.getElementById('yearSelect').value;
+      const y = Number(document.getElementById('yearSelect').value);
+      const prevYear = y - 1;
       document.getElementById('pageTitle').textContent = y + '年 抱負 入力フォーム';
-    }
-
-    function detectStyleWarnings(text) {
-      const trimmed = text.trim();
-      const warnings = [];
-      if (!trimmed) return warnings;
-
-      const matchedYoji = YOJI_PATTERNS.filter(function(w) { return trimmed.includes(w); });
-      const kanjiSeq = trimmed.match(/[一-龥々]{4}/g) || [];
-      if (matchedYoji.length > 0 || (trimmed.length <= 8 && kanjiSeq.length > 0)) {
-        warnings.push('四字熟語や短いフレーズ中心のようです。後から振り返りやすいよう、業務での行動も添えてみませんか？');
-      }
-
-      const matchedPrivate = PRIVATE_KEYWORDS.filter(function(w) { return trimmed.includes(w); });
-      if (matchedPrivate.length > 0) {
-        warnings.push('プライベート寄りの表現（' + matchedPrivate.join('・') + 'など）が含まれているようです。今回は業務面の目標を優先してご検討ください。');
-      }
-
-      return warnings;
-    }
-
-    function checkGoalDraft() {
-      bypassSoftWarning = false;
-      const text = document.getElementById('goalInput').value;
-      const alertEl = document.getElementById('draftAlert');
-      const warnings = detectStyleWarnings(text);
-
-      if (warnings.length > 0) {
-        alertEl.innerHTML = warnings.map(function(w) { return '・' + w; }).join('<br>');
-        alertEl.style.display = 'block';
-      } else {
-        alertEl.textContent = '';
-        alertEl.style.display = 'none';
-      }
+      document.getElementById('guideMessage').textContent =
+        prevYear + '年を振り返り、' + y + '年の仕事での目標を入力してください。';
     }
 
     function callApi(params, onSuccess, onError) {
@@ -374,39 +245,22 @@
       const targetYear = document.getElementById('yearSelect').value;
       const empId = document.getElementById('empSelect').value;
       const goalText = document.getElementById('goalInput').value;
-      const ruleChecked = document.getElementById('ruleConfirm').checked;
       const btn = document.getElementById('submitBtn');
 
       if (!empId) {
         showMessage('名前を選択してください。', 'error');
         return;
       }
-      if (!goalText.trim()) {
+
+      const trimmedGoal = goalText.trim();
+      if (!trimmedGoal) {
         showMessage('抱負を入力してください。', 'error');
         return;
       }
-      if (!ruleChecked) {
-        showMessage('「仕事メインの抱負であること」の確認チェックを入れてください。', 'error');
+      if (Array.from(trimmedGoal).length === 4) {
+        showMessage('文字数が少なすぎます。', 'error');
+        document.getElementById('goalInput').focus();
         return;
-      }
-
-      const warnings = detectStyleWarnings(goalText);
-      if (warnings.length > 0 && !bypassSoftWarning) {
-        const confirmed = window.confirm(
-          '以下の点に引っかかっています。本当にこのまま登録しますか？
-
-' +
-          warnings.map(function(w) { return '・' + w; }).join('
-') +
-          '
-
-※「キャンセル」を押して仕事ベースの具体的な抱負に書き直すことをおすすめします。'
-        );
-        if (!confirmed) {
-          document.getElementById('goalInput').focus();
-          return;
-        }
-        bypassSoftWarning = true;
       }
 
       btn.disabled = true;
@@ -418,9 +272,6 @@
         function(res) {
           showMessage(res.message, 'success');
           document.getElementById('goalInput').value = '';
-          document.getElementById('ruleConfirm').checked = false;
-          document.getElementById('draftAlert').style.display = 'none';
-          bypassSoftWarning = false;
           btn.disabled = false;
           btn.textContent = '登録する';
         },
