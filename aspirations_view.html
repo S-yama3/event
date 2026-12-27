@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-  <title>社員の抱負 一覧</title>
+  <title>抱負一覧</title>
   <style>
     :root {
       --primary: #007bff;
@@ -101,6 +101,11 @@
     }
     th:hover { background-color: #e9ecef; }
     .sort-icon { margin-left: 4px; font-size: 11px; color: #888; }
+    td:nth-child(1),
+    td:nth-child(2),
+    td:nth-child(3) {
+      white-space: nowrap;
+    }
     td.goal-col { white-space: pre-wrap; word-break: break-word; line-height: 1.5; }
     .unentered { color: #9aa3ac; font-style: italic; }
     .loading { text-align: center; padding: 24px 12px; color: var(--muted); }
