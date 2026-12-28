@@ -183,9 +183,10 @@
         }
 
         function getKobanKey(koban) {
-            if (!koban) return '';
-            return koban.includes('_') ? koban.split('_')[0] : koban;
-        }
+    if (!koban) return '';
+    // 先頭のコード部分（例: "A99-テスト出展者" / "A99_テスト出展者" → "A99"）を抽出
+    return koban.split(/[-_－]/)[0].trim();
+}
 
         async function loadData() {
             try {
@@ -318,8 +319,8 @@
             let filtered = rawData1.filter(row => {
                 const koban = row[1] || '';
                 if (selectedKoban && koban !== selectedKoban) {
-                    return false;
-                }
+    return false;
+}
                 const key = getKobanKey(koban);
                 const correctPassword = passwordMap.get(key);
                 return correctPassword && inputPassword === correctPassword;
